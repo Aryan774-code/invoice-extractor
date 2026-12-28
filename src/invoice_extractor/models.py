@@ -1,0 +1,79 @@
+"""Dataclasses describing an extracted invoice."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+
+def _number(value: Decimal | None) -> float | None:
+    return float(value) if value is not None else None
+
+
+def _iso(value: date | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+@dataclass
+class LineItem:
+    """One row of the invoice's item table."""
+
+    description: str
+    amount: Decimal
+    quantity: Decimal | None = None
+    unit_price: Decimal | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "description": self.description,
+            "quantity": _number(self.quantity),
+            "unit_price": _number(self.unit_price),
+            "amount": _number(self.amount),
+        }
+
+
+@dataclass
+class Invoice:
+    """Everything extracted from one document.
+
+    Every field is optional: a value the heuristics could not find is ``None``
+    and is reported in ``warnings`` rather than guessed.
+    """
+
+    source: str = ""
+    invoice_number: str | None = None
+    invoice_date: date | None = None
+    due_date: date | None = None
+    vendor: str | None = None
+    customer: str | None = None
+    currency: str | None = None
+    line_items: list[LineItem] = field(default_factory=list)
+    subtotal: Decimal | None = None
+    discount: Decimal | None = None
+    shipping: Decimal | None = None
+    tax: Decimal | None = None
+    tax_rate: Decimal | None = None
+    total: Decimal | None = None
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serialisable view (amounts as numbers, dates as ISO)."""
+        return {
+            "source": self.source,
+            "invoice_number": self.invoice_number,
+            "invoice_date": _iso(self.invoice_date),
+            "due_date": _iso(self.due_date),
+            "vendor": self.vendor,
+            "customer": self.customer,
+            "currency": self.currency,
+            "line_items": [item.to_dict() for item in self.line_items],
+            "subtotal": _number(self.subtotal),
+            "discount": _number(self.discount),
+            "shipping": _number(self.shipping),
+            "tax": _number(self.tax),
+            "tax_rate_percent": _number(self.tax_rate),
+            "total": _number(self.total),
+            "warnings": list(self.warnings),
+        }
