@@ -9,21 +9,38 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from decimal import Decimal
 
-from invoice_extractor.amounts import MONEY_PATTERN, NUMBER_TOKEN, detect_currency, parse_amount
+from invoice_extractor.amounts import (
+    detect_currency,
+    detect_style,
+    mark_fixed_groups,
+    plain_spaces,
+)
 from invoice_extractor.dates import ParsedDate, parse_date
-from invoice_extractor.models import Invoice, LineItem
+from invoice_extractor.items import RULE_LINE, find_line_items
+from invoice_extractor.models import Invoice
+from invoice_extractor.totals import find_totals
 from invoice_extractor.validate import validate_invoice
 
+_WIDE_GAP = re.compile(r"\s{2,}|\t")
 _TOKEN = r"([A-Z0-9][A-Z0-9\-/_.]*)"
 _NUMBER_LABELLED = re.compile(
-    rf"\b(?:invoice|inv)\.?\s*(?:number|num\.?|no\.?|#|id)\s*[:#]?\s*{_TOKEN}", re.IGNORECASE
+    rf"\b(?:invoice|inv)\.?\s*(?:number|num\.?|no\.?|#|id)[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE
 )
-_NUMBER_LOOSE = re.compile(rf"\binvoice\s*[:#]?\s*{_TOKEN}", re.IGNORECASE)
+_NUMBER_LOOSE = re.compile(rf"\binvoice[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE)
+_LABEL_ALONE = re.compile(r"^(?:invoice|inv)\.?\s*(?:number|num\.?|no\.?|#|id)\s*[:#]?$", re.IGNORECASE)
+_TITLE_ALONE = re.compile(r"^(?:tax\s+)?invoice\s*[:#]?$", re.IGNORECASE)
+_NUMBER_BELOW = re.compile(rf"^#?{_TOKEN}(?=\s|$)", re.IGNORECASE)
 
 _INVOICE_DATE = re.compile(
-    r"(?<!due )\b(?:invoice date|issue date|date of issue|date issued|issued(?: on)?|date)\s*[:\-]?\s*",
+    r"\b(?:invoice date|issue date|date of issue|date issued|issued(?: on)?)\s*[:\-]?\s*",
+    re.IGNORECASE,
+)
+#: "Date" on its own, not "Order Date" or "Delivery date". Tried last.
+_PLAIN_DATE = re.compile(
+    r"(?P<other>\b(?:due|order|ordered|delivery|ship|shipping|shipment|shipped|dispatch|payment|paid|service"
+    r"|supply|start|end|expiry|expiration|valid|print|printed|po|purchase|quote|contract|to|until)\s+)?"
+    r"\bdated?\s*[:\-]?\s*",
     re.IGNORECASE,
 )
 _DUE_DATE = re.compile(
@@ -33,53 +50,74 @@ _DUE_DATE = re.compile(
 
 _VENDOR = re.compile(r"^\s*(?:from|vendor|seller|supplier|issued by|billed by)\s*:\s*(.+)$", re.IGNORECASE)
 _CUSTOMER = re.compile(
-    r"^\s*(?:bill(?:ed)? to|invoice to|sold to|customer|client)\s*:?\s*(.*)$", re.IGNORECASE
-)
-_TITLE = re.compile(r"^\s*(?:tax\s+)?invoice\s*$", re.IGNORECASE)
-
-_TAX_ID = r"(?!\s*(?:id|no\.?|number|num|reg\w*|#)\b)"
-_SUBTOTAL = re.compile(r"^\s*(?:sub[\s-]?total|net(?: amount| total)?)\b", re.IGNORECASE)
-_TAX = re.compile(rf"^\s*(?:sales tax|tax|vat|gst){_TAX_ID}\b", re.IGNORECASE)
-_SHIPPING = re.compile(r"^\s*(?:shipping|delivery|freight|postage)\b", re.IGNORECASE)
-_DISCOUNT = re.compile(r"^\s*discount\b", re.IGNORECASE)
-_TOTAL_LABELS = (
-    re.compile(r"^\s*(?:grand total|invoice total|total amount)\b", re.IGNORECASE),
-    re.compile(r"^\s*total(?! due)\b", re.IGNORECASE),
-    re.compile(r"^\s*(?:total due|amount due|balance due)\b", re.IGNORECASE),
-)
-_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
-
-_HEADER_ITEM = re.compile(r"\b(?:description|item|service|product|details|particulars)\b", re.IGNORECASE)
-_HEADER_VALUE = re.compile(r"\b(?:amount|total|price)\b", re.IGNORECASE)
-_HEADER_QTY_FIRST = re.compile(r"^\s*(?:qty|quantity)\b", re.IGNORECASE)
-_TABLE_END = re.compile(r"^\s*(?:notes?|terms|payment|thank|bank)\b", re.IGNORECASE)
-_RULE_LINE = re.compile(r"^[\s\-=_+|.*]+$")
-
-_QTY = r"\d+(?:[.,]\d+)?(?:\s?(?:x|hrs?|hours?|pcs?|units?|days?))?"
-_ROW_FULL = re.compile(
-    rf"^(?P<desc>.+?)\s+(?P<qty>{_QTY})\s+(?P<unit>{MONEY_PATTERN})\s+(?P<amount>{MONEY_PATTERN})$",
+    r"^\s*(?:(?:bill(?:ed)? to|invoice to|sold to)\b"
+    r"|(?:customer|client)\b(?!\s*(?:no|number|num|id|ref\w*|code|account|vat|gst\w*|tax|po|order|phone|tel"
+    r"|e-?mail|contact|services?)\b|\s*#))\s*:?\s*(.*)$",
     re.IGNORECASE,
 )
-_ROW_QTY_FIRST = re.compile(
-    rf"^(?P<qty>{_QTY})\s+(?P<desc>.+?)\s+(?P<unit>{MONEY_PATTERN})\s+(?P<amount>{MONEY_PATTERN})$",
+_OTHER_PARTY = re.compile(r"^(?:ship|deliver|bill|sold)\w*\s+to\b|:$", re.IGNORECASE)
+_TITLE = re.compile(
+    r"^\s*(?:(?:(?:tax|sales|commercial|pro\s?-?forma)\s+)?invoice(?:\s*(?:(?:number|no|num|id)\b|#|\d).*)?"
+    r"|credit\s+(?:note|memo)(?:\s*(?:(?:number|no)\b|#|\d).*)?|page\s+\d+(?:\s+of\s+\d+)?)\s*$",
     re.IGNORECASE,
 )
-_ROW_AMOUNT_ONLY = re.compile(rf"^(?P<desc>.+?)\s+(?P<amount>{MONEY_PATTERN})$")
 
 
-def _find_invoice_number(text: str) -> str | None:
-    for pattern in (_NUMBER_LABELLED, _NUMBER_LOOSE):
-        for match in pattern.finditer(text):
-            token = match.group(1).rstrip(".-/_")
-            if any(ch.isdigit() for ch in token):
-                return token
+def _value_below(lines: list[str], index: int, column: int) -> str:
+    """Return the text under column ``column`` of line ``index``, or ``""``.
+
+    The next non-blank line must have as many columns as this one, or the label
+    must be in the first column.
+    """
+    below = next((line for line in lines[index + 1 :] if line.strip()), "")
+    cells, labels = _WIDE_GAP.split(below.strip()), _WIDE_GAP.split(lines[index].strip())
+    if len(cells) == len(labels) or column == 0:
+        return cells[column].strip()
+    return ""
+
+
+def _number_in(cell: str) -> str | None:
+    """Return the invoice number ``cell`` consists of, or starts with if it has letters.
+
+    "14 Harbour Lane" and "2026-12-01" below the word "INVOICE" are not one.
+    """
+    match = _NUMBER_BELOW.match(cell)
+    if match is None or parse_date(cell) is not None:
+        return None
+    token = match[1].rstrip(".-/_")
+    has_letter = any(ch.isalpha() for ch in token)
+    is_whole = match.end() == len(cell)
+    return token if any(ch.isdigit() for ch in token) and (is_whole or has_letter) else None
+
+
+def _find_invoice_number(lines: list[str]) -> str | None:
+    for pattern, alone in ((_NUMBER_LABELLED, _LABEL_ALONE), (_NUMBER_LOOSE, _TITLE_ALONE)):
+        for line in lines:
+            for match in pattern.finditer(line):
+                token = match.group(1).rstrip(".-/_")
+                is_date = pattern is _NUMBER_LOOSE and parse_date(token) is not None
+                if any(ch.isdigit() for ch in token) and not is_date:
+                    return token
+        for index, line in enumerate(lines):
+            for column, cell in enumerate(_WIDE_GAP.split(line.strip())):
+                if alone.match(cell) and (number := _number_in(_value_below(lines, index, column))):
+                    return number
     return None
 
 
 def _find_date(lines: list[str], label: re.Pattern[str], dayfirst: bool) -> ParsedDate | None:
-    for line in lines:
+    for index, line in enumerate(lines):
         for match in label.finditer(line):
-            parsed = parse_date(line[match.end() :], dayfirst=dayfirst)
+            if match.groupdict().get("other"):
+                continue
+            text = line[match.end() :]
+            if not text.strip() or line[: match.end()].endswith(("  ", "\t")):
+                # Nothing right after the label: look below it, then further right.
+                column = len(_WIDE_GAP.split(line[: match.end()].strip())) - 1
+                parsed = parse_date(_value_below(lines, index, column), dayfirst=dayfirst)
+                if parsed is not None and parse_date(text, dayfirst=dayfirst) is None:
+                    return parsed
+            parsed = parse_date(text, dayfirst=dayfirst)
             if parsed is not None:
                 return parsed
     return None
@@ -96,7 +134,7 @@ def _find_vendor(lines: list[str]) -> str | None:
             return _first_column(match.group(1)) or None
     for line in lines:
         candidate = _first_column(line)
-        if not candidate or _TITLE.match(candidate) or _RULE_LINE.match(candidate):
+        if not candidate or _TITLE.match(candidate) or RULE_LINE.match(candidate):
             continue
         if ":" in candidate or not any(ch.isalpha() for ch in candidate):
             return None
@@ -110,96 +148,13 @@ def _find_customer(lines: list[str]) -> str | None:
         if not match:
             continue
         value = _first_column(match.group(1))
-        if value:
+        if value and not _OTHER_PARTY.search(value):
             return value
         for following in lines[index + 1 :]:
             if following.strip():
                 return _first_column(following)
         return None
     return None
-
-
-def _last_amount(line: str) -> Decimal | None:
-    """Return the right-most number on a totals line, ignoring percentages."""
-    tokens = NUMBER_TOKEN.findall(_PERCENT.sub(" ", line))
-    return parse_amount(tokens[-1]) if tokens else None
-
-
-def _is_totals_line(line: str) -> bool:
-    patterns = (_SUBTOTAL, _TAX, _SHIPPING, _DISCOUNT, *_TOTAL_LABELS)
-    return any(pattern.match(line) for pattern in patterns)
-
-
-def _find_totals(lines: list[str], invoice: Invoice) -> None:
-    totals: dict[int, Decimal] = {}
-    for line in lines:
-        amount = _last_amount(line)
-        if amount is None:
-            continue
-        if _SUBTOTAL.match(line):
-            if invoice.subtotal is None:
-                invoice.subtotal = amount
-        elif _TAX.match(line):
-            if invoice.tax is None:
-                invoice.tax = amount
-                if rate := _PERCENT.search(line):
-                    invoice.tax_rate = parse_amount(rate.group(1))
-        elif _SHIPPING.match(line):
-            if invoice.shipping is None:
-                invoice.shipping = amount
-        elif _DISCOUNT.match(line):
-            if invoice.discount is None:
-                invoice.discount = abs(amount)
-        else:
-            for rank, pattern in enumerate(_TOTAL_LABELS):
-                if pattern.match(line):
-                    totals.setdefault(rank, amount)
-                    break
-    if totals:
-        invoice.total = totals[min(totals)]
-
-
-def _find_line_items(lines: list[str], warnings: list[str]) -> list[LineItem]:
-    header_index = next(
-        (
-            i
-            for i, line in enumerate(lines)
-            if _HEADER_ITEM.search(line) and _HEADER_VALUE.search(line) and ":" not in line
-        ),
-        None,
-    )
-    if header_index is None:
-        return []
-
-    row_pattern = _ROW_QTY_FIRST if _HEADER_QTY_FIRST.match(lines[header_index]) else _ROW_FULL
-    items: list[LineItem] = []
-    for line in lines[header_index + 1 :]:
-        stripped = line.strip()
-        if not stripped or _RULE_LINE.match(stripped):
-            continue
-        if _is_totals_line(stripped) or _TABLE_END.match(stripped):
-            break
-
-        match = row_pattern.match(stripped)
-        if match:
-            amount = parse_amount(match["amount"])
-            if amount is not None:
-                items.append(
-                    LineItem(
-                        description=match["desc"].strip(),
-                        quantity=parse_amount(match["qty"]),
-                        unit_price=parse_amount(match["unit"]),
-                        amount=amount,
-                    )
-                )
-                continue
-        match = _ROW_AMOUNT_ONLY.match(stripped)
-        amount = parse_amount(match["amount"]) if match else None
-        if match and amount is not None:
-            items.append(LineItem(description=match["desc"].strip(), amount=amount))
-        else:
-            warnings.append(f"could not parse item row: {stripped[:60]!r}")
-    return items
 
 
 def extract_invoice(
@@ -215,16 +170,25 @@ def extract_invoice(
     ``today`` is only used for the "date in the future" check and defaults to
     the current date.
     """
-    lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
+    text = re.sub(r"\r\n?|[\f\v\u2028\u2029]", "\n", text.removeprefix("\ufeff"))
+    text = re.sub(r" {200,}", " " * 200, text)  # keeps the patterns fast on odd input
+    # A typographic minus is a sign wherever it touches a number or a currency.
+    text = re.sub(r"\u2212|(?<=\s)\u2013(?=[\d$\u20ac\u00a3\u20b9])", "-", text)
+    marked = mark_fixed_groups(text)
+    style = detect_style(marked)
+    text = plain_spaces(text)
+    lines = [line.rstrip() for line in text.split("\n")]
     invoice = Invoice(source=source)
 
-    invoice.invoice_number = _find_invoice_number(text)
+    invoice.invoice_number = _find_invoice_number(lines)
     invoice.vendor = _find_vendor(lines)
     invoice.customer = _find_customer(lines)
     invoice.currency = detect_currency(text)
 
     for field_name, label in (("invoice_date", _INVOICE_DATE), ("due_date", _DUE_DATE)):
         parsed = _find_date(lines, label, dayfirst)
+        if parsed is None and field_name == "invoice_date":
+            parsed = _find_date(lines, _PLAIN_DATE, dayfirst)
         if parsed is None:
             continue
         setattr(invoice, field_name, parsed.value)
@@ -234,7 +198,9 @@ def extract_invoice(
                 f"{field_name} is ambiguous; read as {parsed.value.isoformat()} ({order} order)"
             )
 
-    invoice.line_items = _find_line_items(lines, invoice.warnings)
-    _find_totals(lines, invoice)
+    table_lines = [line.rstrip() for line in marked.split("\n")]
+    invoice.line_items, item_lines = find_line_items(table_lines, style, invoice.warnings)
+    rest = [line for index, line in enumerate(table_lines) if index not in item_lines]
+    find_totals(rest, invoice, style)
     invoice.warnings.extend(validate_invoice(invoice, today=today))
     return invoice

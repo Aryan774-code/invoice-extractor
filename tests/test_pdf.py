@@ -11,7 +11,7 @@ import pytest
 
 from invoice_extractor import extract_invoice
 from invoice_extractor.cli import process_path
-from invoice_extractor.reader import PdfSupportMissing, read_pdf
+from invoice_extractor.reader import PdfSupportMissing, UnreadableFile, read_pdf
 
 from .conftest import TODAY, build_pdf
 
@@ -71,3 +71,40 @@ def test_missing_pdfplumber_gives_a_clear_error(
     invoices, skipped = process_path(path)
     assert invoices == []
     assert len(skipped) == 1 and skipped[0].startswith("invoice.pdf: skipped (PDF support needs")
+
+
+def test_damaged_pdf_is_skipped(tmp_path: Path) -> None:
+    pytest.importorskip("pdfplumber")
+    (tmp_path / "broken.pdf").write_bytes(b"not a pdf")
+    (tmp_path / "good.pdf").write_bytes(build_pdf(PDF_LINES))
+    with pytest.raises(UnreadableFile, match="not a readable PDF"):
+        read_pdf(tmp_path / "broken.pdf")
+    invoices, skipped = process_path(tmp_path)
+    assert [invoice.source for invoice in invoices] == ["good.pdf"]
+    assert len(skipped) == 1 and skipped[0].startswith("broken.pdf: skipped (not a readable PDF")
+
+
+def test_pdf_with_extra_columns_and_two_taxes(tmp_path: Path) -> None:
+    pytest.importorskip("pdfplumber")
+    path = tmp_path / "gst.pdf"
+    path.write_bytes(
+        build_pdf(
+            [
+                "Example Traders",
+                "Tax Invoice No: GT-7",
+                "Invoice Date: 01-Dec-2026",
+                "SKU     Description      Qty   Unit Price   Discount    Amount",
+                "CH-1    Office chair       2    61,728.00     456.00   1,23,000.00",
+                "Subtotal                                               1,23,000.00",
+                "CGST @ 9%                                                11,070.00",
+                "SGST @ 9%                                                11,070.00",
+                "Total                                              INR 1,45,140.00",
+            ]
+        )
+    )
+    invoice = extract_invoice(read_pdf(path), source=path.name, today=TODAY)
+    item = invoice.line_items[0]
+    assert (item.sku, item.description, item.discount) == ("CH-1", "Office chair", Decimal("456.00"))
+    assert [line.label for line in invoice.taxes] == ["CGST", "SGST"]
+    assert (invoice.tax, invoice.total) == (Decimal("22140.00"), Decimal("145140.00"))
+    assert (invoice.invoice_number, invoice.currency, invoice.warnings) == ("GT-7", "INR", [])

@@ -3,67 +3,138 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-CURRENCY_SYMBOLS = {"$": "USD", "\u20ac": "EUR", "\u00a3": "GBP", "\u20b9": "INR", "\u00a5": "JPY"}
-CURRENCY_CODES = ("USD", "EUR", "GBP", "INR", "CAD", "AUD", "CHF", "JPY", "SGD", "AED", "NZD", "SEK")
+CURRENCY_SYMBOLS = {
+    "$": "USD", "\u20ac": "EUR", "\u00a3": "GBP", "\u20b9": "INR", "\u00a5": "JPY",
+    "\u20ba": "TRY", "\u20a9": "KRW", "\u20aa": "ILS", "\u20bd": "RUB", "\u20ab": "VND",
+    "\u20b1": "PHP", "\u0e3f": "THB",
+}  # fmt: skip
+CURRENCY_CODES = (
+    "USD", "EUR", "GBP", "INR", "CAD", "AUD", "CHF", "JPY", "SGD", "AED", "NZD", "SEK",
+    "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "CNY", "HKD", "KRW", "ILS", "SAR", "QAR",
+    "ZAR", "BRL", "MXN", "THB", "MYR", "IDR", "PKR", "LKR", "NPR", "BDT", "VND", "RUB",
+)  # fmt: skip
+#: Codes that are also everyday words in capitals ("TRY", "PHP"): accepted next
+#: to an amount or on a ``Currency:`` line, never from free text.
+_WORDLIKE_CODES = ("TRY", "PHP")
+
+#: Dollar signs that name their country. A bare ``$`` is assumed to be USD.
+_DOLLARS = {
+    "US$": "USD", "CA$": "CAD", "C$": "CAD", "AU$": "AUD", "A$": "AUD", "NZ$": "NZD",
+    "S$": "SGD", "HK$": "HKD", "R$": "BRL", "MX$": "MXN",
+}  # fmt: skip
+#: Codes a symbol can stand for, besides its default in ``CURRENCY_SYMBOLS``.
+_SHARED_SYMBOLS = {
+    "USD": {"CAD", "AUD", "SGD", "NZD", "HKD", "MXN"},
+    "JPY": {"CNY"},
+    "INR": {"PKR", "LKR", "NPR"},
+}
+
+#: Stands in for a space that groups thousands inside one number, so that the
+#: remaining whitespace of a line can be treated as column separators.
+GROUP_MARK = "\ue000"
+_FIXED_SPACES = "\u00a0\u202f\u2007\u2009"
+_APOSTROPHES = "'\u2019"
 
 _SYMBOL_CLASS = "[" + re.escape("".join(CURRENCY_SYMBOLS)) + "]"
-_CODE_GROUP = "(?:" + "|".join(CURRENCY_CODES) + ")"
+_CODE_GROUP = "(?:" + "|".join(CURRENCY_CODES + _WORDLIKE_CODES) + ")"
+_DOLLAR_GROUP = "(?:" + "|".join(re.escape(d) for d in sorted(_DOLLARS, key=len, reverse=True)) + ")"
+_BEFORE = rf"(?:\b{_CODE_GROUP}|\b{_DOLLAR_GROUP}|{_SYMBOL_CLASS}|\bRs\.?)\s?"
+_AFTER = rf"(?:\s?(?:{_CODE_GROUP}\b|{_SYMBOL_CLASS}(?!\d)))"
 
-#: Regex source for one money token such as ``$1,234.50``, ``-£250.00`` or ``1.234,50 EUR``.
+#: Regex source for the digits of one number, grouping and decimals included.
+DIGITS_PATTERN = rf"(?:\d{{1,3}}(?:[{GROUP_MARK}{_APOSTROPHES}]\d{{3}})+(?!\d)(?:[.,]\d+)?|\d[\d.,]*)"
+
+#: Regex source for one money token such as ``$1,234.50``, ``-£250.00``,
+#: ``1.234,50 EUR``, ``(75.00)`` or ``75.00-``. Parentheses need decimals or a
+#: symbol, so that "Model X (2026)" is not read as an amount.
 MONEY_PATTERN = (
-    rf"-?(?:{_CODE_GROUP}\s?|{_SYMBOL_CLASS}\s?)?-?\d[\d.,]*(?:\s?{_CODE_GROUP}\b)?"
+    rf"(?:-?(?:{_BEFORE})?-?{DIGITS_PATTERN}(?:/-|-(?!\w))?{_AFTER}?"
+    rf"|(?:{_BEFORE})?\((?=[^)]*(?:[.,]\d\d|{_SYMBOL_CLASS}))\s?(?:{_BEFORE})?{DIGITS_PATTERN}\s?\){_AFTER}?)"
 )
 
-#: A bare number inside a longer line (no trailing separator).
-NUMBER_TOKEN = re.compile(r"\d[\d.,]*\d|\d")
-
 _EXPLICIT_CURRENCY = re.compile(rf"\bcurrency\s*[:\-]?\s*({_CODE_GROUP})\b", re.IGNORECASE)
-_CODE = re.compile(rf"\b({_CODE_GROUP})\b")
-_GROUPED = re.compile(r"\d{1,3}([.,]\d{3})+")
+_CODE = re.compile(rf"\b({'|'.join(CURRENCY_CODES)})\b")
+_CODE_BY_AMOUNT = re.compile(rf"\b({_CODE_GROUP})\s?-?(?=\d)|(?<=\d)\s?({_CODE_GROUP})\b|\(({_CODE_GROUP})\)")
+_DOLLAR = re.compile(rf"\b({_DOLLAR_GROUP})")
+_RUPEES = re.compile(r"\bRs\.?\s?(?=\d)", re.IGNORECASE)
+
+_GROUP_SPACE = rf"[ {_FIXED_SPACES}{GROUP_MARK}{_APOSTROPHES}]"
+_NUMBER = re.compile(rf"\d{{1,3}}(?:{_GROUP_SPACE}\d{{3}})+(?!\d)(?:[.,][\d.,]*\d)?|\d[\d.,]*\d|\d")
+_SPACE_GROUPED = re.compile(rf"\d{{1,3}}(?:{_GROUP_SPACE}\d{{3}})+(?:[.,]\d+)?")
+_WESTERN_GROUPS = {sep: re.compile(rf"\d{{1,3}}(?:\{sep}\d{{3}})+") for sep in ",."}
+_INDIAN_GROUPS = re.compile(r"\d{1,2}(?:,\d{2})+,\d{3}")
+
+_FIXED_GROUPS = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:[{_FIXED_SPACES}]\d{{3}})+(?!\d)")
+_PLAIN_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?: \d{3})+(?!\d)(?![.,]\d+[.,]\d)")
+
+
+def _is_grouped(digits: str, separator: str) -> bool:
+    """Whether ``separator`` splits ``digits`` into thousands (or lakhs, for commas)."""
+    if _WESTERN_GROUPS[separator].fullmatch(digits):
+        return True
+    return separator == "," and _INDIAN_GROUPS.fullmatch(digits) is not None
+
+
+def _plain_digits(digits: str) -> str | None:
+    """Rewrite ``digits`` as ``1234.56``, or return ``None`` if it is malformed."""
+    if re.search(_GROUP_SPACE, digits):
+        if not _SPACE_GROUPED.fullmatch(digits):
+            return None
+        return re.sub(_GROUP_SPACE, "", digits).replace(",", ".")
+
+    if "," in digits and "." in digits:
+        decimal = "," if digits.rfind(",") > digits.rfind(".") else "."
+        group = "." if decimal == "," else ","
+        whole, fraction = digits.rsplit(decimal, 1)
+        if not _is_grouped(whole, group):
+            return None
+        return f"{whole.replace(group, '')}.{fraction}"
+
+    for separator in ",.":
+        count = digits.count(separator)
+        if count > 1:
+            return digits.replace(separator, "") if _is_grouped(digits, separator) else None
+        if count == 1:
+            if separator == "," and _is_grouped(digits, ",") and not digits.startswith("0"):
+                return digits.replace(",", "")
+            return digits.replace(",", ".")
+    return digits
 
 
 def parse_amount(text: str) -> Decimal | None:
     """Parse a money or quantity string into a :class:`~decimal.Decimal`.
 
-    Both ``1,234.56`` and ``1.234,56`` are understood. When only one kind of
-    separator is present:
+    ``1,234.56``, ``1.234,56``, ``1 234,56`` (any kind of space, or an
+    apostrophe) and the Indian ``1,23,456.00`` are understood. When only one
+    kind of separator is present:
 
     * ``,`` followed by exactly three digits is a thousands separator
-      (``1,234`` -> 1234), otherwise a decimal comma (``21,50`` -> 21.50);
+      (``1,234`` -> 1234), otherwise a decimal comma (``21,50`` -> 21.50,
+      ``0,125`` -> 0.125);
     * ``.`` is a decimal point unless it appears more than once
       (``1.234.567`` -> 1234567).
 
-    Returns ``None`` when ``text`` holds no number.
+    A leading or trailing minus sign and parentheses make the value negative.
+    Returns ``None`` when ``text`` holds no number, or one whose separators do
+    not form a valid number (``1,2345.00``).
     """
-    cleaned = text.strip()
-    negative = cleaned.startswith("(") and cleaned.endswith(")")
-    match = NUMBER_TOKEN.search(cleaned)
+    cleaned = text.strip().replace("\u2212", "-")
+    match = _NUMBER.search(cleaned)
     if match is None:
         return None
-    if "-" in cleaned[: match.start()]:
-        negative = True
-    digits = match.group(0)
+    before, after = cleaned[: match.start()], cleaned[match.end() :]
+    negative = (
+        "-" in before
+        or ("(" in before and ")" in after)
+        or re.match(rf"-(?:\s|\)|$|{_SYMBOL_CLASS}|[A-Z])", after) is not None
+    )
 
-    has_comma, has_dot = "," in digits, "." in digits
-    if has_comma and has_dot:
-        if digits.rfind(",") > digits.rfind("."):
-            digits = digits.replace(".", "").replace(",", ".")
-        else:
-            digits = digits.replace(",", "")
-    elif has_comma:
-        if _GROUPED.fullmatch(digits):
-            digits = digits.replace(",", "")
-        elif digits.count(",") == 1:
-            digits = digits.replace(",", ".")
-        else:
-            return None
-    elif has_dot and digits.count(".") > 1:
-        if not _GROUPED.fullmatch(digits):
-            return None
-        digits = digits.replace(".", "")
-
+    digits = _plain_digits(match.group(0))
+    if digits is None:
+        return None
     try:
         value = Decimal(digits)
     except InvalidOperation:
@@ -71,21 +142,104 @@ def parse_amount(text: str) -> Decimal | None:
     return -value if negative else value
 
 
+@dataclass(frozen=True)
+class NumberStyle:
+    """How the numbers of one document are written, as far as it can be told."""
+
+    decimal_comma: bool = False  #: some number can only be read with a decimal comma
+    space_groups: bool = False  #: some number is clearly grouped with spaces
+    mark_groups: bool = False  #: some number is clearly grouped with ``,`` or ``.``
+
+
+_DECIMAL_COMMA = re.compile(r"(?<![\d.,])(?:\d+|\d{1,3}(?:[.\ue000 ]\d{3})+),\d{2}(?![\d.,]*\d)")
+#: The last alternative is a total such as "Subtotal 3 244,56": no quantity can precede it.
+_CLEAR_SPACE_GROUPS = re.compile(
+    rf"\d{GROUP_MARK}\d{{3}}|(?<!\S)\d{{1,3}}(?: \d{{3}}){{2,}}[.,]\d{{2}}(?!\d)"
+    rf"|(?:\s\s|{_SYMBOL_CLASS}\s?)\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)"
+    rf"|^\s*(?:sub-?|grand )?total[^\d\n]*\s\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_CLEAR_MARK_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:,\d{2,3})*,\d{3}\.|(?:\.\d{3})+,)\d{2}(?!\d)")
+
+
+def detect_style(text: str) -> NumberStyle:
+    """Collect the unambiguous evidence about number formats in ``text``."""
+    return NumberStyle(
+        decimal_comma=_DECIMAL_COMMA.search(text) is not None,
+        space_groups=_CLEAR_SPACE_GROUPS.search(text) is not None,
+        mark_groups=_CLEAR_MARK_GROUPS.search(text) is not None,
+    )
+
+
+def ambiguity(text: str, style: NumberStyle) -> str | None:
+    """Explain how an ambiguous number was read, or return ``None`` if it is clear.
+
+    ``1.234`` keeps its documented meaning (a decimal point) and ``1,234``
+    stays a thousands separator; the second is only doubtful in a document that
+    otherwise uses decimal commas.
+    """
+    match = _NUMBER.search(text)
+    digits = match.group(0) if match else ""
+    if re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", digits):
+        other = digits.replace(".", "")
+        return f"{digits!r} is ambiguous; read as {digits} (decimal point), not {other}"
+    if style.decimal_comma and re.fullmatch(r"[1-9]\d{0,2},\d{3}", digits):
+        value, other = digits.replace(",", ""), digits.replace(",", ".")
+        return f"{digits!r} is ambiguous; read as {value} (thousands separator), not {other}"
+    return None
+
+
+def mark_fixed_groups(text: str) -> str:
+    """Mark non-breaking spaces that group thousands; other ones become plain spaces."""
+    marked = _FIXED_GROUPS.sub(lambda m: re.sub(rf"[{_FIXED_SPACES}]", GROUP_MARK, m.group(0)), text)
+    return plain_spaces(marked)
+
+
+def mark_plain_groups(text: str) -> str:
+    """Mark ordinary spaces that group thousands (``1 234,56``)."""
+    return _PLAIN_GROUPS.sub(lambda m: m.group(0).replace(" ", GROUP_MARK), text)
+
+
+def plain_spaces(text: str) -> str:
+    """Turn non-breaking and thin spaces into ordinary ones."""
+    return re.sub(rf"[{_FIXED_SPACES}]", " ", text)
+
+
+def _most_frequent(codes: list[str]) -> str:
+    return max(dict.fromkeys(codes), key=codes.count)
+
+
 def detect_currency(text: str) -> str | None:
     """Return an ISO currency code for the document, or ``None``.
 
     Order of preference: an explicit ``Currency: XXX`` line, the most frequent
-    ISO code in the text, then the most frequent currency symbol. A bare ``$``
-    is reported as USD, which is an assumption (it could be CAD, AUD, ...).
+    ISO code written next to an amount or in parentheses, then the most
+    frequent currency symbol. An ISO code elsewhere in the text is used when
+    there is no symbol or when the symbol can stand for it (``$`` and CAD). A
+    bare ``$`` is reported as USD and ``Rs`` as INR, which are assumptions.
     """
     explicit = _EXPLICIT_CURRENCY.search(text)
     if explicit:
         return explicit.group(1).upper()
 
+    by_amount = [code for groups in _CODE_BY_AMOUNT.findall(text) for code in groups if code]
+    if by_amount:
+        return max(by_amount, key=lambda code: (by_amount.count(code), -_code_rank(code)))
+
+    symbols = [_DOLLARS[dollar] for dollar in _DOLLAR.findall(text)]
+    rest = _DOLLAR.sub(" ", text)
+    for symbol, code in CURRENCY_SYMBOLS.items():
+        symbols += [code] * rest.count(symbol)
+    symbols += ["INR"] * len(_RUPEES.findall(rest))
+    by_symbol = _most_frequent(symbols) if symbols else None
+
     codes = _CODE.findall(text)
     if codes:
-        return max(CURRENCY_CODES, key=lambda code: (codes.count(code), -CURRENCY_CODES.index(code)))
+        by_code = max(codes, key=lambda code: (codes.count(code), -_code_rank(code)))
+        if by_symbol is None or by_code in _SHARED_SYMBOLS.get(by_symbol, ()):
+            return str(by_code)
+    return by_symbol
 
-    counts = {symbol: text.count(symbol) for symbol in CURRENCY_SYMBOLS}
-    symbol = max(counts, key=lambda s: counts[s])
-    return CURRENCY_SYMBOLS[symbol] if counts[symbol] else None
+
+def _code_rank(code: str) -> int:
+    return (CURRENCY_CODES + _WORDLIKE_CODES).index(code)

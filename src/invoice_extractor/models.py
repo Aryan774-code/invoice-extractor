@@ -18,18 +18,55 @@ def _iso(value: date | None) -> str | None:
 
 @dataclass
 class LineItem:
-    """One row of the invoice's item table."""
+    """One row of the invoice's item table.
+
+    The fields after ``unit_price`` stay ``None`` unless the table has a column
+    for them. Rates are percentages.
+    """
 
     description: str
     amount: Decimal
     quantity: Decimal | None = None
     unit_price: Decimal | None = None
+    sku: str | None = None
+    discount: Decimal | None = None
+    discount_rate: Decimal | None = None
+    tax: Decimal | None = None
+    tax_rate: Decimal | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        """Return a JSON-serialisable view; the optional columns only when present."""
+        data: dict[str, Any] = {
             "description": self.description,
             "quantity": _number(self.quantity),
             "unit_price": _number(self.unit_price),
+            "amount": _number(self.amount),
+        }
+        extras = {
+            "sku": self.sku,
+            "discount": _number(self.discount),
+            "discount_rate_percent": _number(self.discount_rate),
+            "tax": _number(self.tax),
+            "tax_rate_percent": _number(self.tax_rate),
+        }
+        data.update({key: value for key, value in extras.items() if value is not None})
+        return data
+
+
+@dataclass
+class TaxLine:
+    """One tax line of the totals block, such as ``CGST @ 9%  90.00``."""
+
+    label: str
+    amount: Decimal
+    rate: Decimal | None = None
+    taxable_amount: Decimal | None = None  #: the base, when the line states it
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "label": self.label,
+            "rate_percent": _number(self.rate),
+            "taxable_amount": _number(self.taxable_amount),
             "amount": _number(self.amount),
         }
 
@@ -39,7 +76,8 @@ class Invoice:
     """Everything extracted from one document.
 
     Every field is optional: a value the heuristics could not find is ``None``
-    and is reported in ``warnings`` rather than guessed.
+    and is reported in ``warnings`` rather than guessed. ``tax`` is the sum of
+    ``taxes``; ``tax_rate`` is only set when there is a single tax line.
     """
 
     source: str = ""
@@ -57,6 +95,7 @@ class Invoice:
     tax_rate: Decimal | None = None
     total: Decimal | None = None
     warnings: list[str] = field(default_factory=list)
+    taxes: list[TaxLine] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable view (amounts as numbers, dates as ISO)."""
@@ -74,6 +113,7 @@ class Invoice:
             "shipping": _number(self.shipping),
             "tax": _number(self.tax),
             "tax_rate_percent": _number(self.tax_rate),
+            "taxes": [line.to_dict() for line in self.taxes],
             "total": _number(self.total),
             "warnings": list(self.warnings),
         }

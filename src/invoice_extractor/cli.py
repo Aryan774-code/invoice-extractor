@@ -12,7 +12,9 @@ from invoice_extractor.export import to_csv, to_json
 from invoice_extractor.extract import extract_invoice
 from invoice_extractor.models import Invoice
 from invoice_extractor.reader import (
+    PDF_SUFFIXES,
     PdfSupportMissing,
+    UnreadableFile,
     UnsupportedFile,
     collect_files,
     read_document,
@@ -35,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="read ambiguous dates such as 03/04/2026 as day/month (default: month/day)",
     )
     parser.add_argument(
-        "--strict", action="store_true", help="exit with status 1 if any invoice has warnings"
+        "--strict", action="store_true", help="exit with status 1 if any invoice has warnings or any file was skipped"
     )
     parser.add_argument("--quiet", action="store_true", help="do not print warnings to stderr")
     return parser
@@ -44,18 +46,33 @@ def build_parser() -> argparse.ArgumentParser:
 def process_path(path: Path, dayfirst: bool = False) -> tuple[list[Invoice], list[str]]:
     """Extract every invoice under ``path``.
 
-    Returns the invoices and a list of messages for files that were skipped.
+    Returns the invoices and a list of messages for files that were skipped. A
+    file that cannot be read never stops the others from being processed.
     """
     invoices: list[Invoice] = []
     skipped: list[str] = []
     for file in collect_files(path):
         try:
             text = read_document(file)
-        except (PdfSupportMissing, UnsupportedFile) as exc:
+        except (PdfSupportMissing, UnsupportedFile, UnreadableFile) as exc:
             skipped.append(f"{file.name}: skipped ({exc})")
             continue
-        invoices.append(extract_invoice(text, source=file.name, dayfirst=dayfirst))
+        invoice = extract_invoice(text, source=file.name, dayfirst=dayfirst)
+        if not text.strip():
+            hint = "; scanned pages need OCR" if file.suffix.lower() in PDF_SUFFIXES else ""
+            invoice.warnings.insert(0, f"the file contains no text{hint}")
+        invoices.append(invoice)
     return invoices, skipped
+
+
+def _is_input(out: Path, path: Path) -> bool:
+    """Whether writing to ``out`` would overwrite one of the invoices under ``path``."""
+    return out.exists() and any(out.samefile(file) for file in collect_files(path) if file.exists())
+
+
+def _fail(message: object) -> int:
+    print(f"invoice-extract: error: {message}", file=sys.stderr)
+    return 2
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -63,20 +80,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
+        if args.out is not None and _is_input(args.out, args.path):
+            return _fail(f"--out {args.out} is one of the input files and would be overwritten")
         invoices, skipped = process_path(args.path, dayfirst=args.dayfirst)
-    except FileNotFoundError as exc:
-        print(f"invoice-extract: error: {exc}", file=sys.stderr)
-        return 2
+    except OSError as exc:
+        return _fail(exc)
     for message in skipped:
         print(f"invoice-extract: {message}", file=sys.stderr)
     if not invoices:
-        print(f"invoice-extract: error: no invoices could be read from {args.path}", file=sys.stderr)
-        return 2
+        return _fail(f"no invoices could be read from {args.path}")
 
     output = to_json(invoices) if args.format == "json" else to_csv(invoices)
     if args.out is not None:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(output, encoding="utf-8", newline="\n")
+        try:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(output, encoding="utf-8", newline="\n")
+        except OSError as exc:
+            return _fail(f"cannot write {args.out}: {exc.strerror or exc}")
     else:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
@@ -88,8 +108,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             for warning in invoice.warnings:
                 print(f"warning: {invoice.source}: {warning}", file=sys.stderr)
         summary = f"{len(invoices)} invoice(s) processed, {len(with_warnings)} with warnings"
+        if skipped:
+            summary += f", {len(skipped)} file(s) skipped"
         if args.out is not None:
             summary += f", written to {args.out.as_posix()}"
         print(summary, file=sys.stderr)
 
-    return 1 if args.strict and with_warnings else 0
+    return 1 if args.strict and (with_warnings or skipped) else 0

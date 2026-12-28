@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 from pathlib import Path
 
 TEXT_SUFFIXES = {".txt", ".text"}
@@ -16,9 +17,15 @@ class UnsupportedFile(ValueError):
     """The file type is neither plain text nor PDF."""
 
 
+class UnreadableFile(ValueError):
+    """The file could not be opened or is damaged."""
+
+
 def read_text_file(path: Path) -> str:
-    """Read a text file as UTF-8, falling back to Windows-1252."""
+    """Read a text file as UTF-8 (or UTF-16 with a BOM), falling back to Windows-1252."""
     raw = path.read_bytes()
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return raw.decode("utf-16", errors="replace")
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -36,18 +43,30 @@ def read_pdf(path: Path) -> str:
         raise PdfSupportMissing(
             'PDF support needs pdfplumber; run: pip install "invoice-extractor[pdf]"'
         ) from exc
-    with pdfplumber.open(str(path)) as pdf:
-        pages = [page.extract_text() or "" for page in pdf.pages]
+    try:
+        with pdfplumber.open(str(path)) as pdf:
+            pages = [page.extract_text() or "" for page in pdf.pages]
+    except OSError:
+        raise
+    except Exception as exc:  # pdfplumber and pdfminer raise many unrelated types
+        reason = str(exc) or type(exc).__name__
+        raise UnreadableFile(f"not a readable PDF: {reason}") from exc
     return "\n".join(pages)
 
 
 def read_document(path: Path) -> str:
-    """Return the text of ``path``, choosing the reader from its suffix."""
+    """Return the text of ``path``, choosing the reader from its suffix.
+
+    Raises :class:`UnreadableFile` when the file cannot be opened or is damaged.
+    """
     suffix = path.suffix.lower()
-    if suffix in PDF_SUFFIXES:
-        return read_pdf(path)
-    if suffix in TEXT_SUFFIXES:
-        return read_text_file(path)
+    try:
+        if suffix in PDF_SUFFIXES:
+            return read_pdf(path)
+        if suffix in TEXT_SUFFIXES:
+            return read_text_file(path)
+    except OSError as exc:
+        raise UnreadableFile(f"cannot read file: {exc.strerror or exc}") from exc
     raise UnsupportedFile(f"unsupported file type: {path.name}")
 
 

@@ -154,3 +154,78 @@ def test_empty_document_reports_everything_missing() -> None:
         "total not found",
         "no line items found",
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Invoice Number:\nINV-55\n", "INV-55"),
+        ("INVOICE\n#7781\n", "7781"),
+        ("Invoice Number   Invoice Date\nINV-55           2026-12-01\n", "INV-55"),
+        ("INVOICE\n14 Harbour Lane\n", None),
+        ("INVOICE\n2026-12-01\n", None),
+    ],
+)
+def test_invoice_number_on_the_next_line(text: str, expected: str | None) -> None:
+    assert extract_invoice(text, today=TODAY).invoice_number == expected
+
+
+def test_dates_below_their_labels() -> None:
+    text = "Invoice Number   Invoice Date   Due Date\nINV-55           2026-12-01     2026-12-31\n"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.invoice_date, invoice.due_date) == (date(2026, 12, 1), date(2026, 12, 31))
+
+
+def test_other_dates_are_not_the_invoice_date() -> None:
+    text = "Order Date: 2026-11-01\nDelivery date: 2026-11-20\n"
+    assert extract_invoice(text, today=TODAY).invoice_date is None
+    assert extract_invoice(text + "Date: 2026-12-01\n", today=TODAY).invoice_date == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("Total items: 3\nTotal 115.00", "115.00"),
+        ("Total paid 15.00\nTotal 115.00\nBalance due 100.00", "115.00"),
+        ("Total 115.00 EUR (3 items)", "115.00"),
+        ("Total due 115.00 EUR by 15/01/2027", "115.00"),
+        ("Balance due 60.00\nTotal due 115.00", "115.00"),
+        ("Subtotal 105.00\nTotal tax 10.00\nTotal 115.00", "115.00"),
+        ("Subtotal 125.00\nTotal discount 10.00\nTotal 115.00", "115.00"),
+    ],
+)
+def test_which_line_is_the_total(lines: str, expected: str) -> None:
+    assert extract_invoice(lines, today=TODAY).total == Decimal(expected)
+
+
+def test_total_before_tax_is_the_subtotal() -> None:
+    invoice = extract_invoice("Total excl. VAT 100.00\nVAT 20% 20.00\nTotal incl. VAT 120.00\n", today=TODAY)
+    assert (invoice.subtotal, invoice.tax, invoice.total) == (
+        Decimal("100.00"),
+        Decimal("20.00"),
+        Decimal("120.00"),
+    )
+
+
+def test_payment_terms_and_delivery_details_are_not_amounts() -> None:
+    text = "Net 30 days\nDelivery date: 2026-11-20\nDelivery address: 14 Harbour Lane\nSubtotal 100.00\nTotal 100.00\n"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.subtotal, invoice.shipping) == (Decimal("100.00"), None)
+
+
+def test_title_line_is_not_the_vendor() -> None:
+    assert extract_invoice("INVOICE #55\nAcme Ltd\n", today=TODAY).vendor == "Acme Ltd"
+    assert extract_invoice("CREDIT NOTE\nAcme Ltd\n", today=TODAY).vendor == "Acme Ltd"
+    assert extract_invoice("Invoice Masters Ltd\n", today=TODAY).vendor == "Invoice Masters Ltd"
+
+
+def test_customer_number_and_second_column_are_not_the_customer() -> None:
+    text = "Customer No: 4711\nBill To:                 Ship To:\nExample Corp             Other Corp\n"
+    assert extract_invoice(text, today=TODAY).customer == "Example Corp"
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_bom_and_newline_styles(newline: str) -> None:
+    text = "\ufeff" + newline.join(["Acme Ltd", "Invoice No: 1", "Total 5.00 EUR"])
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.invoice_number, invoice.total) == ("Acme Ltd", "1", Decimal("5.00"))

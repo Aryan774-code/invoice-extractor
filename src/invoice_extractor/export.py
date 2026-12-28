@@ -7,13 +7,17 @@ import io
 import json
 from decimal import Decimal
 
-from invoice_extractor.models import Invoice
+from invoice_extractor.models import Invoice, TaxLine
 
 CSV_COLUMNS = [
     "source", "invoice_number", "invoice_date", "due_date", "vendor", "customer", "currency",
     "line_no", "description", "quantity", "unit_price", "amount",
     "subtotal", "discount", "shipping", "tax", "tax_rate_percent", "total", "warnings",
+    "taxes", "sku", "line_discount", "line_discount_percent", "line_tax", "line_tax_percent",
 ]  # fmt: skip
+
+#: A spreadsheet runs a cell starting with one of these as a formula.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def to_json(invoices: list[Invoice]) -> str:
@@ -26,14 +30,22 @@ def _text(value: object) -> str:
         return ""
     if isinstance(value, Decimal):
         return format(value, "f")
-    return str(value)
+    text = str(value)
+    # Text comes from untrusted documents; the quote makes a spreadsheet show it as is.
+    return "'" + text if text.startswith(_FORMULA_START) else text
+
+
+def _tax_text(line: TaxLine) -> str:
+    rate = f" {_text(line.rate)}%" if line.rate is not None else ""
+    return f"{line.label}{rate}: {_text(line.amount)}"
 
 
 def to_csv(invoices: list[Invoice]) -> str:
     """Return a CSV with one row per line item.
 
     Invoice-level fields are repeated on every row so the file can be filtered
-    or pivoted directly. An invoice without line items still gets one row.
+    or pivoted directly. An invoice without line items still gets one row. Text
+    that a spreadsheet would run as a formula is prefixed with a single quote.
     """
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
@@ -46,11 +58,15 @@ def to_csv(invoices: list[Invoice]) -> str:
         tail = [
             invoice.subtotal, invoice.discount, invoice.shipping, invoice.tax,
             invoice.tax_rate, invoice.total, "; ".join(invoice.warnings),
+            "; ".join(_tax_text(line) for line in invoice.taxes),
         ]  # fmt: skip
         rows = [
-            [number, item.description, item.quantity, item.unit_price, item.amount]
+            (
+                [number, item.description, item.quantity, item.unit_price, item.amount],
+                [item.sku, item.discount, item.discount_rate, item.tax, item.tax_rate],
+            )
             for number, item in enumerate(invoice.line_items, start=1)
-        ] or [[None, None, None, None, None]]
-        for row in rows:
-            writer.writerow([_text(value) for value in (*head, *row, *tail)])
+        ] or [([None] * 5, [None] * 5)]
+        for row, extras in rows:
+            writer.writerow([_text(value) for value in (*head, *row, *tail, *extras)])
     return buffer.getvalue()
