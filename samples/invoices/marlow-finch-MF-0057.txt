@@ -1,0 +1,22 @@
+INVOICE
+
+From: Marlow & Finch Design Studio
+Studio 4, Canal Wharf, Eastbridge
+hello@marlowfinch.example.com
+
+Invoice #: MF-0057
+Issued: 5 December 2026
+Due: 4 January 2027
+Bill To: Tidewater Logistics Inc.
+
+Description                                   Amount
+Brand refresh - discovery workshop         £1,200.00
+Logo and identity system                   £3,400.00
+Social media template pack                   £650.00
+
+Subtotal                                   £5,250.00
+Discount (returning client)                 -£250.00
+VAT @ 20%                                  £1,000.00
+Total                                      £6,000.00
+
+Notes: this is synthetic sample data; none of these companies exist.

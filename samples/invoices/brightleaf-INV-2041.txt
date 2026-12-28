@@ -1,0 +1,26 @@
+Brightleaf Office Supplies Ltd.
+14 Harbour Lane, Portview
+accounts@brightleaf-supplies.example.com
+
+INVOICE
+
+Invoice Number: INV-2041
+Invoice Date:   2026-12-01
+Due Date:       2027-01-15
+Currency:       EUR
+
+Bill To:
+Example Corp
+Finance Department
+
+Description                      Qty   Unit Price      Amount
+---------------------------------------------------------------
+A4 copier paper (box of 5)        20        24.50      490.00
+Ergonomic desk chair               3       189.00      567.00
+Whiteboard markers, assorted      10         1.35       13.50
+
+Subtotal                                             1,070.50
+VAT (20%)                                              214.10
+Total                                                1,284.60
+
+Payment by bank transfer within 45 days. Thank you for your order.

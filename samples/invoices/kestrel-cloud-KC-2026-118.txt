@@ -1,0 +1,18 @@
+Kestrel Cloud Hosting GmbH
+Musterstrasse 12, 10115 Berlin
+VAT No: DE000000000
+
+Invoice No: KC-2026-118
+Date: 03.12.2026
+Payment due: 02.01.2027
+
+Customer: Example Corp
+
+Item                              Qty    Unit Price       Total
+Managed Postgres cluster            1      1.250,00    1.250,00
+Object storage (per TB)            12         21,50      258,00
+Support hours                     2,5         96,00      240,00
+
+Net amount                                             1.748,00
+VAT 19%                                                  332,12
+Total due                                            € 2.080,12

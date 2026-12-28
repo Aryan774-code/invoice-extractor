@@ -1,0 +1,19 @@
+Tidewater Logistics Inc.
+500 Dockside Avenue, Port Meridian
+billing@tidewater.example.com
+
+Invoice No. TL-88213
+Invoice Date: 12/05/2026
+Due Date: 01/04/2027
+
+Sold To: Brightleaf Office Supplies Ltd.
+
+Qty  Description                     Unit Price    Amount
+  4  Pallet freight, zone B             $185.00   $740.00
+  2  Customs paperwork handling          $60.00   $120.00
+  1  Fuel surcharge                      $48.75    $48.75
+
+Subtotal                                          $908.75
+Shipping                                           $25.00
+Sales Tax (8.5%)                                   $77.24
+Amount Due                                      $1,015.99
