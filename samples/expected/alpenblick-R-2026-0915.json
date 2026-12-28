@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "R-2026-0915",
+  "invoice_date": "2026-12-15",
+  "due_date": "2027-01-14",
+  "vendor": "Alpenblick Messebau AG",
+  "customer": "Kestrel Cloud Hosting GmbH",
+  "currency": "CHF",
+  "subtotal": 15490.5,
+  "discount": 490.5,
+  "shipping": null,
+  "tax": 1215.0,
+  "rounding": null,
+  "total": 16215.0,
+  "line_items": [
+    {
+      "description": "Exhibition stand, 20 sqm",
+      "quantity": 1,
+      "unit_price": 12400.0,
+      "amount": 12400.0
+    },
+    {
+      "description": "LED lighting rig",
+      "quantity": 4,
+      "unit_price": 310.0,
+      "amount": 1240.0
+    },
+    {
+      "description": "Transport and assembly",
+      "quantity": 1,
+      "unit_price": 1850.5,
+      "amount": 1850.5
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 8.1,
+      "amount": 1215.0
+    }
+  ]
+}

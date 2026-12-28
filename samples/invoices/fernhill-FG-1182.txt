@@ -1,0 +1,18 @@
+                                                        INVOICE
+Fernhill Garden Services                   Invoice no     FG-1182
+3 Orchard Close, Wexcombe                  Invoice date   Dec 16, 2026
+                                           Due date       Dec 30, 2026
+
+Bill to
+Mr A. Example
+22 Example Street, Wexcombe
+
+Service                               Hours     Rate      Amount
+Hedge trimming and removal of
+  cuttings                              3.5    32.00      112.00
+Lawn treatment (autumn feed)            1.0    45.00       45.00
+Green waste disposal                                       18.00
+
+Total                                                    £175.00
+Deposit paid                                              £50.00
+Balance due                                              £125.00

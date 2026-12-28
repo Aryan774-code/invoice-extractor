@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "INV-2041",
+  "invoice_date": "2026-12-01",
+  "due_date": "2027-01-15",
+  "vendor": "Brightleaf Office Supplies Ltd.",
+  "customer": "Example Corp",
+  "currency": "EUR",
+  "subtotal": 1070.5,
+  "discount": null,
+  "shipping": null,
+  "tax": 214.1,
+  "rounding": null,
+  "total": 1284.6,
+  "line_items": [
+    {
+      "description": "A4 copier paper (box of 5)",
+      "quantity": 20,
+      "unit_price": 24.5,
+      "amount": 490.0
+    },
+    {
+      "description": "Ergonomic desk chair",
+      "quantity": 3,
+      "unit_price": 189.0,
+      "amount": 567.0
+    },
+    {
+      "description": "Whiteboard markers, assorted",
+      "quantity": 10,
+      "unit_price": 1.35,
+      "amount": 13.5
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 214.1
+    }
+  ]
+}

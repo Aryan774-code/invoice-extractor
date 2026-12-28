@@ -1,0 +1,15 @@
+QUILL & INK COPYWRITING
+Freelance services - Dana Example
+dana@quillandink.example.com
+
+Invoice: QI-2026-044            Date: 17/12/2026
+To: Saltbush Cafe Supplies Pty Ltd      Terms: Net 14
+
+#   Details                                   Price
+1   Website copy, 6 pages                    900.00
+2   Product descriptions (40 items)          600.00
+3   Rush fee                                 150.00
+
+Total excl. tax                    USD     1,650.00
+Tax (0%)                                       0.00
+TOTAL                              USD     1,650.00

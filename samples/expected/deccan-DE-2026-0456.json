@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "DE/2026/0456",
+  "invoice_date": "2026-12-11",
+  "due_date": "2027-01-10",
+  "vendor": "Deccan Electricals Pvt. Ltd.",
+  "customer": "Example Corp",
+  "currency": "INR",
+  "subtotal": 126003.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 22680.54,
+  "rounding": -0.54,
+  "total": 148683.0,
+  "line_items": [
+    {
+      "description": "Copper cable 2.5 sq mm",
+      "quantity": 150,
+      "unit_price": 86.77,
+      "amount": 13015.5
+    },
+    {
+      "description": "Modular switch plate",
+      "quantity": 40,
+      "unit_price": 212.4,
+      "amount": 8496.0
+    },
+    {
+      "description": "Distribution board 8-way",
+      "quantity": 6,
+      "unit_price": 17415.25,
+      "amount": 104491.5
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 9,
+      "amount": 11340.27
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 9,
+      "amount": 11340.27
+    }
+  ]
+}

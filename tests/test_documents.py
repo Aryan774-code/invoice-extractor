@@ -267,3 +267,18 @@ def test_validate_api_with_rounding_and_inclusive_tax() -> None:
         total=Decimal(1000),
     )
     assert validate_invoice(invoice, today=TODAY) == []
+
+
+# --- registration numbers -------------------------------------------------------------
+
+
+def test_three_letter_vat_registration_is_not_a_tax_amount() -> None:
+    invoice = extract("VAT: CHE-000.000.000 MWST\nDescription  Amount\nWidget  100.00\nVAT 8.1%  8.10\nTotal  108.10 CHF\n")
+    assert [(line.label, line.amount) for line in invoice.taxes] == [("VAT", Decimal("8.10"))]
+    assert invoice.warnings == []
+
+
+@pytest.mark.parametrize("line", ["VAT: EUR 20.00", "VAT USD 20.00", "Tax: TRY 20.00"])
+def test_tax_with_a_currency_code_is_still_a_tax(line: str) -> None:
+    invoice = extract(f"Description  Amount\nWidget  100.00\n{line}\nTotal  120.00\n")
+    assert (invoice.tax, invoice.warnings) == (Decimal("20.00"), [])

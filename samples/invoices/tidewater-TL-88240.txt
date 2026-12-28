@@ -1,0 +1,24 @@
+Tidewater Logistics Inc.
+500 Dockside Avenue, Port Meridian
+
+Invoice No: TL-88240
+Invoice Date: 2026-12-18
+Due Date: 2027-01-17
+Sold To: Hoshizora Trading Co., Ltd.
+
+Description                       Qty   Unit Price      Amount
+Container haulage, 40 ft            2      $640.00   $1,280.00
+Port handling fee                   2       $95.00     $190.00
+Cold storage, per day               5       $72.00     $360.00
+
+Tidewater Logistics Inc. - billing@tidewater.example.com
+Page 1 of 2
+Tidewater Logistics Inc.                         Invoice TL-88240
+Description                       Qty   Unit Price      Amount
+Customs paperwork handling          3       $60.00     $180.00
+Fuel surcharge                      1       $48.75      $48.75
+
+Subtotal                                             $2,058.75
+Sales Tax (8.5%)                                       $174.99
+Total                                                $2,233.74
+Page 2 of 2

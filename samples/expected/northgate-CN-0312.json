@@ -1,0 +1,36 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "CN-0312",
+  "invoice_date": "2026-12-14",
+  "due_date": null,
+  "vendor": "Northgate Print & Packaging Ltd",
+  "customer": "Marlow & Finch Design Studio",
+  "currency": "GBP",
+  "subtotal": -160.0,
+  "discount": 16.0,
+  "shipping": null,
+  "tax": -28.8,
+  "rounding": null,
+  "total": -172.8,
+  "line_items": [
+    {
+      "description": "Returned: A3 presentation folders",
+      "quantity": -40,
+      "unit_price": 2.5,
+      "amount": -100.0
+    },
+    {
+      "description": "Returned: embossed letterhead (ream)",
+      "quantity": -2,
+      "unit_price": 30.0,
+      "amount": -60.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": -28.8
+    }
+  ]
+}

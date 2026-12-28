@@ -6,6 +6,7 @@ import re
 from decimal import Decimal
 
 from invoice_extractor.amounts import (
+    CURRENCY_CODES,
     GROUP_MARK,
     MONEY_PATTERN,
     NumberStyle,
@@ -30,6 +31,8 @@ _NOT_A_TAX = (
     r"(?!\s*(?:id|no\.?|number|num|reg\w*|#|ref\w*|code|invoice|point|date|period|year|certificate"
     r"|advi[cs]\w*|returns?|filing|consult\w*|preparation|planning)\b)"
     r"(?!\s*:?\s*(?-i:(?!Rs)[A-Z]{2})\s?\d)"
+    # "VAT: CHE-000.000.000": three letters that are not a currency, then digits.
+    rf"(?!\s*:?\s*(?-i:(?!{'|'.join(CURRENCY_CODES)}|TRY|PHP)[A-Z]{{3}})[\s-]?\d)"
 )
 #: Words before a tax name that say the tax is already inside the total.
 _INCLUDED = r"(?:incl(?:\.|udes|uding|uded|usive(?:\s+of)?)?|of\s+which|thereof|contains)"

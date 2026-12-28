@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -13,9 +15,43 @@ SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "invoices"
 TODAY = date(2026, 12, 28)
 
 
+#: The samples the batch tests count rows and warnings of.
+FIRST_FOUR = (
+    "brightleaf-INV-2041.txt",
+    "kestrel-cloud-KC-2026-118.txt",
+    "marlow-finch-MF-0057.txt",
+    "tidewater-TL-88213.txt",
+)
+
+
 @pytest.fixture
 def samples_dir() -> Path:
     return SAMPLES
+
+
+@pytest.fixture
+def four_samples(tmp_path: Path) -> Path:
+    """A folder holding copies of ``FIRST_FOUR`` only."""
+    folder = tmp_path / "four"
+    folder.mkdir()
+    for name in FIRST_FOUR:
+        shutil.copyfile(SAMPLES / name, folder / name)
+    return folder
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """With ``INVOICE_EXTRACTOR_NO_SKIPS=1`` a skipped test fails the run.
+
+    CI sets it on the job that installs the PDF extra, so that the PDF tests
+    cannot silently stop running.
+    """
+    if os.environ.get("INVOICE_EXTRACTOR_NO_SKIPS") != "1" or exitstatus != 0:
+        return
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    skipped = len(reporter.stats.get("skipped", [])) if reporter is not None else 0
+    if skipped:
+        reporter.write_line(f"ERROR: {skipped} test(s) were skipped and INVOICE_EXTRACTOR_NO_SKIPS=1", red=True)
+        session.exitstatus = 1
 
 
 def build_pdf(lines: list[str] | list[list[str]]) -> bytes:

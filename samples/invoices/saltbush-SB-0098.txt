@@ -1,0 +1,19 @@
+Saltbush Cafe Supplies Pty Ltd
+88 Example Road, Fremantle WA
+ABN 00 000 000 000
+
+TAX INVOICE
+
+Invoice Number: SB-0098
+Date: 9 December 2026
+Customer: Brightleaf Office Supplies Ltd.
+
+All amounts in AUD and include GST.
+
+Item                          Qty    Price     Total
+Espresso blend 1 kg             6    38.50    231.00
+Paper cups (sleeve of 50)      10     6.60     66.00
+Descaling tablets               2    16.50     33.00
+
+Total                                        $330.00
+GST included (10%)                            $30.00

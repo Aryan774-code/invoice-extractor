@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "SB-0098",
+  "invoice_date": "2026-12-09",
+  "due_date": null,
+  "vendor": "Saltbush Cafe Supplies Pty Ltd",
+  "customer": "Brightleaf Office Supplies Ltd.",
+  "currency": "AUD",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": 30.0,
+  "rounding": null,
+  "total": 330.0,
+  "line_items": [
+    {
+      "description": "Espresso blend 1 kg",
+      "quantity": 6,
+      "unit_price": 38.5,
+      "amount": 231.0
+    },
+    {
+      "description": "Paper cups (sleeve of 50)",
+      "quantity": 10,
+      "unit_price": 6.6,
+      "amount": 66.0
+    },
+    {
+      "description": "Descaling tablets",
+      "quantity": 2,
+      "unit_price": 16.5,
+      "amount": 33.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 10,
+      "amount": 30.0
+    }
+  ]
+}

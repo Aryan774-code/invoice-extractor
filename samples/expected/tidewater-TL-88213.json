@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "TL-88213",
+  "invoice_date": "2026-12-05",
+  "due_date": "2027-01-04",
+  "vendor": "Tidewater Logistics Inc.",
+  "customer": "Brightleaf Office Supplies Ltd.",
+  "currency": "USD",
+  "subtotal": 908.75,
+  "discount": null,
+  "shipping": 25.0,
+  "tax": 77.24,
+  "rounding": null,
+  "total": 1015.99,
+  "line_items": [
+    {
+      "description": "Pallet freight, zone B",
+      "quantity": 4,
+      "unit_price": 185.0,
+      "amount": 740.0
+    },
+    {
+      "description": "Customs paperwork handling",
+      "quantity": 2,
+      "unit_price": 60.0,
+      "amount": 120.0
+    },
+    {
+      "description": "Fuel surcharge",
+      "quantity": 1,
+      "unit_price": 48.75,
+      "amount": 48.75
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 8.5,
+      "amount": 77.24
+    }
+  ]
+}

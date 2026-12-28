@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HZ-2026-1207",
+  "invoice_date": "2026-12-07",
+  "due_date": "2027-01-31",
+  "vendor": "Hoshizora Trading Co., Ltd.",
+  "customer": "Kestrel Cloud Hosting GmbH",
+  "currency": "JPY",
+  "subtotal": 15557,
+  "discount": null,
+  "shipping": null,
+  "tax": 1555,
+  "rounding": null,
+  "total": 17112,
+  "line_items": [
+    {
+      "description": "Ceramic tea set (6 pieces)",
+      "quantity": 3,
+      "unit_price": 4115,
+      "amount": 12345
+    },
+    {
+      "description": "Gift wrapping",
+      "quantity": 3,
+      "unit_price": 330,
+      "amount": 990
+    },
+    {
+      "description": "Express courier",
+      "quantity": 1,
+      "unit_price": 2222,
+      "amount": 2222
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Consumption tax",
+      "rate_percent": 10,
+      "amount": 1555
+    }
+  ]
+}

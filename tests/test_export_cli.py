@@ -14,8 +14,8 @@ from invoice_extractor.export import CSV_COLUMNS, to_csv, to_json
 from invoice_extractor.reader import UnsupportedFile, collect_files, read_document, read_text_file
 
 
-def test_batch_json_to_stdout(samples_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([str(samples_dir), "--format", "json"]) == 0
+def test_batch_json_to_stdout(four_samples: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(four_samples), "--format", "json"]) == 0
     captured = capsys.readouterr()
     data = json.loads(captured.out)
     assert [d["invoice_number"] for d in data] == ["INV-2041", "KC-2026-118", "MF-0057", "TL-88213"]
@@ -30,9 +30,9 @@ def test_batch_json_to_stdout(samples_dir: Path, capsys: pytest.CaptureFixture[s
     assert "warning: tidewater-TL-88213.txt: totals do not add up" in captured.err
 
 
-def test_csv_has_one_row_per_line_item(samples_dir: Path, tmp_path: Path) -> None:
+def test_csv_has_one_row_per_line_item(four_samples: Path, tmp_path: Path) -> None:
     out = tmp_path / "nested" / "invoices.csv"
-    assert main([str(samples_dir), "--format", "csv", "--out", str(out), "--quiet"]) == 0
+    assert main([str(four_samples), "--format", "csv", "--out", str(out), "--quiet"]) == 0
     rows = list(csv.DictReader(io.StringIO(out.read_text(encoding="utf-8"))))
     assert len(rows) == 12
     assert list(rows[0]) == CSV_COLUMNS

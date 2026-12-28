@@ -1,0 +1,18 @@
+Hoshizora Trading Co., Ltd.
+2-4-1 Example-cho, Minato-ku, Tokyo
+
+INVOICE
+
+Invoice No: HZ-2026-1207
+Invoice Date: 2026-12-07
+Due Date: 2027-01-31
+Bill To: Kestrel Cloud Hosting GmbH
+
+Description                     Qty    Unit Price       Amount
+Ceramic tea set (6 pieces)        3        ¥4,115      ¥12,345
+Gift wrapping                     3          ¥330         ¥990
+Express courier                   1        ¥2,222       ¥2,222
+
+Subtotal                                               ¥15,557
+Consumption tax (10%)                                   ¥1,555
+Total                                                  ¥17,112

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "KC-2026-118",
+  "invoice_date": "2026-12-03",
+  "due_date": "2027-01-02",
+  "vendor": "Kestrel Cloud Hosting GmbH",
+  "customer": "Example Corp",
+  "currency": "EUR",
+  "subtotal": 1748.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 332.12,
+  "rounding": null,
+  "total": 2080.12,
+  "line_items": [
+    {
+      "description": "Managed Postgres cluster",
+      "quantity": 1,
+      "unit_price": 1250.0,
+      "amount": 1250.0
+    },
+    {
+      "description": "Object storage (per TB)",
+      "quantity": 12,
+      "unit_price": 21.5,
+      "amount": 258.0
+    },
+    {
+      "description": "Support hours",
+      "quantity": 2.5,
+      "unit_price": 96.0,
+      "amount": 240.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 19,
+      "amount": 332.12
+    }
+  ]
+}

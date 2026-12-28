@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "QI-2026-044",
+  "invoice_date": "2026-12-17",
+  "due_date": null,
+  "vendor": "QUILL & INK COPYWRITING",
+  "customer": "Saltbush Cafe Supplies Pty Ltd",
+  "currency": "USD",
+  "subtotal": 1650.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 0.0,
+  "rounding": null,
+  "total": 1650.0,
+  "line_items": [
+    {
+      "description": "Website copy, 6 pages",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 900.0
+    },
+    {
+      "description": "Product descriptions (40 items)",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 600.0
+    },
+    {
+      "description": "Rush fee",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 150.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Tax",
+      "rate_percent": 0,
+      "amount": 0.0
+    }
+  ]
+}
