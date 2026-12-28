@@ -17,6 +17,7 @@ from invoice_extractor.amounts import (
     DIGITS_PATTERN,
     GROUP_MARK,
     MONEY_PATTERN,
+    PAGE_MARK,
     NumberStyle,
     ambiguity,
     mark_plain_groups,
@@ -33,6 +34,10 @@ _HEADER_VALUE = re.compile(r"\b(?:amount|total|price|value)\b", re.IGNORECASE)
 _TABLE_END = re.compile(r"^\s*(?:notes?|terms|payment|thank|bank)\b", re.IGNORECASE)
 _PAGE_BREAK = re.compile(r"^\(?\s*(?:continued|page\s+\d|carried|brought)\b", re.IGNORECASE)
 _WIDE_GAP = re.compile(r"\s{2,}|\t")
+_WIDE_RUN = re.compile(r"[ \t]{3,}|\t")
+#: How many lines a page footer and the next page's heading may take up between
+#: the last row of one page and the repeated table header of the next.
+_PAGE_GAP = 12
 
 #: Column roles and the header texts that name them; the first match wins.
 _TAX_WORD = r"(?:sales tax|tax|vat|[csi]?gst)"
@@ -101,6 +106,10 @@ _ENDS_WITH_CENTS = re.compile(r"[.,]\d{2}\D{0,5}$")
 _LEFTOVER_VALUES = re.compile(r"(?:%|\d[.,]\d{2}|(?:^|\s)\d+\s+\d+)$")
 _JOINABLE = re.compile(r"(?<![\d.,])(?P<head>\d{1,3}) (?=\d{3}(?!\d))")
 _MAX_JOINS = 6
+#: Characters of alternative readings one table may try (rows x readings x
+#: length). Beyond it rows are read as written, with a warning; this bounds the
+#: time spent on a document full of digits separated by single spaces.
+_READING_BUDGET = 1_000_000
 
 
 def _row_regex(roles: tuple[str, ...]) -> re.Pattern[str]:
@@ -193,12 +202,13 @@ def _find_header(lines: list[str]) -> tuple[int, _Layout] | None:
     return (complete or found)[0]
 
 
-def _readings(row: str) -> list[tuple[int, str]]:
+def _readings(row: str, joins: bool = True) -> list[tuple[int, str]]:
     """Return ``row`` with every choice of spaces read as thousands separators.
 
     The result pairs the number of joined spaces with the text, fewest first.
+    Without ``joins`` only the row as written is returned.
     """
-    gaps = [match.end("head") for match in _JOINABLE.finditer(row)][-_MAX_JOINS:]
+    gaps = [match.end("head") for match in _JOINABLE.finditer(row)][-_MAX_JOINS:] if joins else []
     readings = []
     for count in range(len(gaps) + 1):
         for chosen in combinations(gaps, count):
@@ -218,6 +228,8 @@ class _TableReader:
         self.has_cents = has_cents
         self.warnings: list[str] = []
         self._doubtful: dict[str, None] = {}
+        self._budget = _READING_BUDGET
+        self._shown = ""  #: the row being read, as written, for warnings
         self._patterns: list[tuple[tuple[str, ...], re.Pattern[str]]] = []
         generic = _FULL_ROW_QTY_FIRST if layout.roles[0] == "qty" else _FULL_ROW
         orders: list[tuple[str, ...]] = [generic]
@@ -227,6 +239,23 @@ class _TableReader:
             self._patterns.append((roles, _row_regex(roles)))
         without_desc = tuple(role for role in generic if role != "desc")
         self._numbers_only = (without_desc, _row_regex(without_desc))
+
+    def _number(self, value: str) -> Decimal | None:
+        return parse_amount(value, self.style)
+
+    def _readings(self, row: str) -> list[tuple[int, str]]:
+        """Return the readings of ``row`` to try, as long as the budget lasts."""
+        if self._budget <= 0:
+            return _readings(row, joins=False)
+        readings = _readings(row)
+        if len(readings) > 1:
+            self._budget -= len(readings) * len(row)
+            if self._budget <= 0:
+                self.warnings.append(
+                    "the item table has too many numbers separated by single spaces; "
+                    "from here on a space is no longer tried as a thousands separator"
+                )
+        return readings
 
     def read(self, row: str) -> LineItem | None:
         """Return the item on ``row``, or ``None`` if it has no amount."""
@@ -247,6 +276,10 @@ class _TableReader:
                 return item
         if self.layout.piped:
             return None
+        # Only the order of the values counts from here on, so wide gaps are
+        # narrowed; matching a row is quadratic in the length of its gaps.
+        self._shown = row
+        row = _WIDE_RUN.sub("  ", row)
         return self._from_order(row) or self._amount_only(row)
 
     def _from_values(
@@ -268,18 +301,18 @@ class _TableReader:
                 if value in _BLANK_CELL:
                     continue
                 value = mark_plain_groups(value) if delimited else value
-                if not re.fullmatch(patterns[role], value, re.IGNORECASE) or _number(value) is None:
+                if not re.fullmatch(patterns[role], value, re.IGNORECASE) or self._number(value) is None:
                     return None
             columns.setdefault(role, []).append(value)
         if "amount" not in columns:
             return None
 
         def first(role: str) -> Decimal | None:
-            return _number(columns[role][0]) if role in columns else None
+            return self._number(columns[role][0]) if role in columns else None
 
         item = LineItem(
             description=_plain(" ".join(columns.get("desc", []))),
-            amount=_number(columns["amount"][0]) or Decimal(0),
+            amount=self._number(columns["amount"][0]) or Decimal(0),
             quantity=first("qty"),
             unit_price=first("unit"),
             sku=_plain(columns["sku"][0]) or None if "sku" in columns else None,
@@ -293,7 +326,7 @@ class _TableReader:
         # "Net amount ... Gross amount": take the one that follows from the row.
         for value in columns["amount"][1:]:
             if not row_adds_up(item):
-                other = replace(item, amount=_number(value) or Decimal(0))
+                other = replace(item, amount=self._number(value) or Decimal(0))
                 item = other if row_adds_up(other) else item
         return item
 
@@ -303,7 +336,7 @@ class _TableReader:
         A bare integer ("20" under "VAT") could be either. It is only used if
         one of the two explains the amount of the row.
         """
-        number = abs(_number(value) or Decimal(0)) if name == "discount" else _number(value) or Decimal(0)
+        number = abs(self._number(value) or Decimal(0)) if name == "discount" else self._number(value) or Decimal(0)
         rate_name = f"{name}_rate"
         as_amount, as_rate = replace(item), replace(item)
         setattr(as_amount, name, (getattr(item, name) or Decimal(0)) + number)
@@ -319,9 +352,10 @@ class _TableReader:
 
     def _from_order(self, row: str) -> LineItem | None:
         """Read a row whose columns are only known by their order."""
+        readings = self._readings(row)
         for roles, pattern in self._patterns:
             candidates: list[tuple[int, LineItem]] = []
-            for joins, text in _readings(row):
+            for joins, text in readings:
                 match = pattern.match(text)
                 item = self._from_values(roles, list(match.groups())) if match else None
                 if item is not None and all(item != known for _, known in candidates):
@@ -361,7 +395,7 @@ class _TableReader:
         certain = self.style.mark_groups or (self.style.space_groups and consistent)
         if not certain:
             self.warnings.append(
-                f"item row {_shorten(row)!r} is ambiguous: a space may separate columns or thousands; "
+                f"item row {_shorten(self._shown)!r} is ambiguous: a space may separate columns or thousands; "
                 f"amount read as {chosen.amount}"
             )
         return chosen
@@ -369,14 +403,14 @@ class _TableReader:
     def _amount_only(self, row: str) -> LineItem | None:
         """Fall back to a description followed by an amount."""
         candidates: list[tuple[int, LineItem]] = []
-        for joins, text in _readings(row):
+        for joins, text in self._readings(row):
             match = _AMOUNT_ONLY.match(text)
             if not match:
                 continue
             bare = _BARE_INTEGER.fullmatch(match["amount"]) is not None
             if bare and self.has_cents and len(match["gap"].expandtabs()) < 2:
                 continue  # "Model 4711" below amounts such as 10.00
-            amount = _number(match["amount"])
+            amount = self._number(match["amount"])
             if amount is not None:
                 candidates.append((joins, LineItem(_plain(match["desc"]), amount)))
         if not candidates:
@@ -384,14 +418,14 @@ class _TableReader:
         item = self._choose(candidates, row)
         if len(self.layout.roles) != 2 and _LEFTOVER_VALUES.search(item.description):
             self.warnings.append(
-                f"item row {_shorten(row)!r} does not match the table columns; "
+                f"item row {_shorten(self._shown)!r} does not match the table columns; "
                 f"only the description and the amount {item.amount} were read"
             )
         return self._split_code(item)
 
 
-def _number(value: str) -> Decimal | None:
-    return parse_amount(value)
+def _number(value: str, style: NumberStyle | None = None) -> Decimal | None:
+    return parse_amount(value, style)
 
 
 def _plain(text: str) -> str:
@@ -485,11 +519,49 @@ def _join(first: str, second: str) -> str:
     return f"{first} {second}".strip()
 
 
-def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -> tuple[list[LineItem], set[int]]:
-    """Read the first item table in ``lines``.
+def _is_noise(line: str) -> bool:
+    stripped = line.strip()
+    return not stripped or stripped == PAGE_MARK or RULE_LINE.match(stripped) is not None
 
-    Returns the items and the indexes of the lines they came from, so that an
-    item such as "Delivery van hire" is not taken for a shipping line as well.
+
+def _repeated_header(body: list[str], start: int, headers: list[int], reader: _TableReader) -> int | None:
+    """Return the index of the table header repeated on the next page, if ``start`` begins a page footer.
+
+    That is the case when the header comes again (``headers`` lists where)
+    within ``_PAGE_GAP`` lines and no line in between is an item row.
+    """
+    if not any(start < index for index in headers):
+        return None
+    seen = 0
+    for index in range(start, len(body)):
+        if _is_noise(body[index]):
+            continue
+        stripped = body[index].strip()
+        if index in headers:
+            return index
+        seen += 1
+        if seen > _PAGE_GAP:
+            return None
+        if _PAGE_BREAK.match(stripped) or is_totals_line(flatten_pipes(stripped)):
+            continue
+        noted = len(reader.warnings)
+        is_row = reader.read(stripped) is not None
+        del reader.warnings[noted:]
+        if is_row:
+            return None
+    return None
+
+
+def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -> tuple[list[LineItem], set[int]]:
+    """Read the first item table in ``lines``, across page breaks.
+
+    A table that continues on the next page under the same header is read as
+    one: the page footer and heading between the last row of a page and the
+    repeated header are left out. A line holding ``PAGE_MARK`` is a page break.
+
+    Returns the items and the indexes of the lines that were used up (item
+    rows and page furniture), so that an item such as "Delivery van hire" is
+    not taken for a shipping line as well, nor a page subtotal for the subtotal.
     """
     found = _find_header(lines)
     if found is None:
@@ -504,20 +576,44 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
         warnings.append(f"item table column(s) not recognised and ignored: {names}")
 
     entries: list[_Row | _Text] = []
-    for number, line in enumerate(body, start=header_index + 1):
+    used: set[int] = set()
+    first = header_index + 1
+    header_words = layout.header.split()
+    headers = [index for index, line in enumerate(body) if line.split() == header_words]
+    position = 0
+    after_gap = False  # the previous line was blank, a rule or a page break
+    rows = 0
+    last_row: _Row | None = None
+    while position < len(body):
+        line, number = body[position], first + position
+        position += 1
         stripped = line.strip()
-        if not stripped or RULE_LINE.match(stripped) or stripped.split() == layout.header.split():
+        if _is_noise(line) or stripped.split() == header_words:
+            after_gap = True
             continue
         noted = len(reader.warnings)
-        rows = sum(isinstance(entry, _Row) for entry in entries)
-        item = reader.read(stripped)
+        is_break = _PAGE_BREAK.match(stripped) is not None
+        item = None if is_break else reader.read(stripped)
         label = flatten_pipes(stripped)
-        if (is_totals_line(label) or _TABLE_END.match(label)) and not _is_item_despite_label(item):
+        ends = (is_totals_line(label) or _TABLE_END.match(label) is not None) and not _is_item_despite_label(item)
+        wrapped = last_row is not None and (stripped[0].islower() or _indent(line) > last_row.indent)
+        if ends or is_break or (item is None and (after_gap or not wrapped)):
+            resume = _repeated_header(body, position - 1, headers, reader)
+            if resume is not None:  # a page footer: go on below the header of the next page
+                del reader.warnings[noted:]
+                used.update(range(number, first + resume + 1))
+                position = resume + 1
+                after_gap = True
+                continue
+        after_gap = False
+        if ends:
             del reader.warnings[noted:]
             break
         if item is not None:
-            entries.append(_Row(item, number, _indent(line)))
-            _note_ambiguous_numbers(item, stripped, style, rows + 1, reader.warnings)
+            last_row = _Row(item, number, _indent(line))
+            entries.append(last_row)
+            rows += 1
+            _note_ambiguous_numbers(item, stripped, style, rows, reader.warnings)
         else:
             filled = sum(cell not in _BLANK_CELL for cell in _split_cells(stripped, layout.piped))
             broken = filled > (1 if layout.piped else 2)
@@ -526,7 +622,7 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
 
     warnings.extend(reader.warnings)
     items = _attach_text(entries, warnings)
-    return items, {entry.line for entry in entries if isinstance(entry, _Row)}
+    return items, used | {entry.line for entry in entries if isinstance(entry, _Row)}
 
 
 def _note_ambiguous_numbers(
@@ -535,8 +631,8 @@ def _note_ambiguous_numbers(
     """Warn about numbers such as ``1.234``, unless the row's arithmetic settles them."""
     tokens = [token for token in re.split(r"[\s|]+", row) if token]
     values = {abs(value) for value in (item.quantity, item.unit_price, item.amount) if value is not None}
-    doubtful = [t for t in tokens if ambiguity(t, style) and abs(_number(t) or 0) in values]
-    amount_is_clear = all(abs(_number(token) or 0) != abs(item.amount) for token in doubtful)
+    doubtful = [t for t in tokens if ambiguity(t, style) and abs(_number(t, style) or 0) in values]
+    amount_is_clear = all(abs(_number(token, style) or 0) != abs(item.amount) for token in doubtful)
     if doubtful and not (amount_is_clear and row_adds_up(item)):
         for token in dict.fromkeys(doubtful):
             warnings.append(f"line {number}: {ambiguity(token, style)}")

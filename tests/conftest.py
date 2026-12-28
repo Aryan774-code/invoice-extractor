@@ -18,25 +18,32 @@ def samples_dir() -> Path:
     return SAMPLES
 
 
-def build_pdf(lines: list[str]) -> bytes:
-    """Build a minimal single-page PDF with one Courier text line per entry.
+def build_pdf(lines: list[str] | list[list[str]]) -> bytes:
+    """Build a minimal PDF with one Courier text line per entry.
 
-    Written by hand so the PDF tests need no PDF-writing dependency.
+    ``lines`` is the text of one page, or a list of pages. Written by hand so
+    the PDF tests need no PDF-writing dependency.
     """
 
     def escape(text: str) -> str:
         return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
-    body = " ".join(f"({escape(line)}) Tj T*" for line in lines)
-    stream = f"BT /F1 10 Tf 12 TL 40 800 Td {body} ET".encode("latin-1")
+    pages: list[list[str]] = [list(page) for page in lines] if lines and isinstance(lines[0], list) else [list(lines)]  # type: ignore[arg-type]
+    # Objects: 1 catalog, 2 page tree, 3 font, then a page and its content stream per page.
+    kids = " ".join(f"{4 + 2 * index} 0 R" for index in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
-        b"/Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode("latin-1"),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
     ]
+    for index, page in enumerate(pages):
+        body = " ".join(f"({escape(line)}) Tj T*" for line in page)
+        stream = f"BT /F1 10 Tf 12 TL 40 800 Td {body} ET".encode("latin-1")
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R "
+            b"/Resources << /Font << /F1 3 0 R >> >> >>" % (5 + 2 * index)
+        )
+        objects.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
     out = bytearray(b"%PDF-1.4\n")
     offsets = []
     for number, obj in enumerate(objects, start=1):

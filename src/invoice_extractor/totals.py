@@ -31,10 +31,15 @@ _NOT_A_TAX = (
     r"|advi[cs]\w*|returns?|filing|consult\w*|preparation|planning)\b)"
     r"(?!\s*:?\s*(?-i:(?!Rs)[A-Z]{2})\s?\d)"
 )
+#: Words before a tax name that say the tax is already inside the total.
+_INCLUDED = r"(?:incl(?:\.|udes|uding|uded|usive(?:\s+of)?)?|of\s+which|thereof|contains)"
 _TAX = re.compile(
-    rf"^\s*(?:(?:add|plus)\s*:?\s+)?(?:\d+(?:[.,]\d+)?\s*%\s*)?(?P<label>{_TAX_NAME}){_NOT_A_TAX}\b",
+    rf"^\s*(?:(?:add|plus)\s*:?\s+|(?P<incl>{_INCLUDED})\s*:?\s+)?(?:\d+(?:[.,]\d+)?\s*%\s*)?"
+    rf"(?P<label>{_TAX_NAME}){_NOT_A_TAX}\b",
     re.IGNORECASE,
 )
+#: "VAT included (20%)", "GST (incl.)", "Tax, already included": the same, after the name.
+_INCLUDED_AFTER = re.compile(r"^[\s:,(@\d.%)-]*(?:already\s+)?incl(?:\.|uded|usive)?(?![a-z])", re.IGNORECASE)
 _TAX_TOTAL = re.compile(
     r"^\s*(?:total\s+(?:sales\s+)?(?:tax|vat|gst)(?!\s+(?:invoice|incl))|(?:tax|vat|gst)\s+total)\b",
     re.IGNORECASE,
@@ -45,6 +50,13 @@ _SHIPPING = re.compile(
     re.IGNORECASE,
 )
 _DISCOUNT = re.compile(r"^\s*(?:total\s+)?discount\b(?!\s*code\b)", re.IGNORECASE)
+#: "Round off -0.40", "Rounding 0.02", "Rounded off (+) INR 0.10". Only a sign, a
+#: currency and the amount may follow, so that an item "Round off tool" is not one.
+_ROUNDING = re.compile(
+    r"^\s*(?:(?:add|less)\s*:?\s+)?(?:round(?:ed|ing)?[\s-]?off|rounding(?:\s+(?:adjustment|difference))?)\b"
+    r"(?=(?:\s*\((?:[+-]|add|less)\))?[\s:]*(?:(?-i:[A-Z]{3})\b|Rs\.?)?[^A-Za-z]*(?:(?-i:[A-Z]{3}))?\s*$)",
+    re.IGNORECASE,
+)
 
 _NET_OF_TAX = (
     r"(?:excl\w*\.?|ex\.?|before|without|net\s+of)\s*(?:of\s+)?(?:sales\s+)?(?:tax(?:es)?|vat|gst)"
@@ -79,7 +91,7 @@ _DETACHED_MINUS = re.compile(r"(?<=\s\s)-\s(?=\S*\d)")
 
 def is_totals_line(line: str) -> bool:
     """Whether ``line`` starts with one of the labels of the totals block."""
-    patterns = (_SUBTOTAL, _TAX, _TAX_TOTAL, _SHIPPING, _DISCOUNT, _TOTAL_BEFORE_TAX, *_TOTAL_LABELS)
+    patterns = (_SUBTOTAL, _TAX, _TAX_TOTAL, _SHIPPING, _DISCOUNT, _ROUNDING, _TOTAL_BEFORE_TAX, *_TOTAL_LABELS)
     return any(pattern.match(line) for pattern in patterns)
 
 
@@ -110,8 +122,10 @@ class _TaxLines:
     def __init__(self) -> None:
         self.lines: list[TaxLine] = []
         self.stated_total: Decimal | None = None
+        self.inclusive = False  #: some line says its tax is part of the total
 
-    def add(self, new: TaxLine) -> None:
+    def add(self, new: TaxLine, inclusive: bool = False) -> None:
+        self.inclusive = self.inclusive or inclusive
         for known in self.lines:
             same = (known.label.lower(), known.amount) == (new.label.lower(), new.amount)
             if same and (known.rate == new.rate or known.rate is None or new.rate is None):
@@ -140,6 +154,7 @@ class _TaxLines:
         invoice.taxes = lines
         invoice.tax = added_up if self.stated_total is None else self.stated_total
         invoice.tax_rate = lines[0].rate if len(lines) == 1 else None
+        invoice.tax_inclusive = self.inclusive
 
 
 def _read_tax_line(line: str, match: re.Match[str], amount: Decimal, style: NumberStyle) -> TaxLine:
@@ -150,7 +165,7 @@ def _read_tax_line(line: str, match: re.Match[str], amount: Decimal, style: Numb
         label=" ".join(match["label"].split()),
         amount=amount,
         rate=parse_amount(rate.group(1)) if rate else None,
-        taxable_amount=parse_amount(base["base"]) if base else None,
+        taxable_amount=parse_amount(base["base"], style) if base else None,
     )
 
 
@@ -173,7 +188,8 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
         if token is None:
             continue
         shown = token.replace(GROUP_MARK, " ")
-        amount = parse_amount(token)
+        shown = shown if len(shown) <= 40 else shown[:37] + "..."
+        amount = parse_amount(token, style)
         if amount is None:
             invoice.warnings.append(f"could not read the amount {shown!r} in {' '.join(line.split())[:60]!r}")
             continue
@@ -188,13 +204,17 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
         elif tax := _TAX.match(line):
             if not taxes_closed:
                 name = "tax"
-                taxes.add(_read_tax_line(line, tax, amount, style))
+                inclusive = bool(tax["incl"]) or _INCLUDED_AFTER.match(line[tax.end() :]) is not None
+                taxes.add(_read_tax_line(line, tax, amount, style), inclusive)
         elif _SHIPPING.match(line):
             if invoice.shipping is None:
                 name, invoice.shipping = "shipping", amount
         elif _DISCOUNT.match(line):
             if invoice.discount is None:
                 name, invoice.discount = "discount", abs(amount)
+        elif _ROUNDING.match(line):
+            if invoice.rounding is None:
+                name, invoice.rounding = "rounding", amount
         elif _TOTAL_BEFORE_TAX.match(line):
             if before_tax is None:
                 name, before_tax = "total before tax", amount

@@ -8,6 +8,12 @@ from pathlib import Path
 TEXT_SUFFIXES = {".txt", ".text"}
 PDF_SUFFIXES = {".pdf"}
 
+#: Default limit on the text of one document, in bytes. Invoices are a few
+#: kilobytes; anything far larger is some other kind of file.
+DEFAULT_MAX_BYTES = 2_000_000
+#: A PDF may be this many times larger on disk than the text limit (fonts, images).
+PDF_SIZE_FACTOR = 25
+
 
 class PdfSupportMissing(RuntimeError):
     """A PDF was given but the optional ``pdfplumber`` dependency is absent."""
@@ -19,6 +25,19 @@ class UnsupportedFile(ValueError):
 
 class UnreadableFile(ValueError):
     """The file could not be opened or is damaged."""
+
+
+class FileTooLarge(UnreadableFile):
+    """The file, or the text inside it, is over the size limit."""
+
+
+def _megabytes(size: int) -> str:
+    return f"{size / 1_000_000:.1f} MB"
+
+
+def _check_size(size: int, limit: int, what: str) -> None:
+    if limit and size > limit:
+        raise FileTooLarge(f"{what} is {_megabytes(size)}; the limit is {_megabytes(limit)}")
 
 
 def read_text_file(path: Path) -> str:
@@ -35,7 +54,8 @@ def read_text_file(path: Path) -> str:
 def read_pdf(path: Path) -> str:
     """Extract the text layer of a PDF with ``pdfplumber``.
 
-    Scanned PDFs without a text layer yield an empty string; no OCR is done.
+    Pages are separated by a form feed, which the extractor treats as a page
+    break. Scanned PDFs without a text layer yield no text; no OCR is done.
     """
     try:
         import pdfplumber
@@ -51,19 +71,26 @@ def read_pdf(path: Path) -> str:
     except Exception as exc:  # pdfplumber and pdfminer raise many unrelated types
         reason = str(exc) or type(exc).__name__
         raise UnreadableFile(f"not a readable PDF: {reason}") from exc
-    return "\n".join(pages)
+    return "\f".join(pages)
 
 
-def read_document(path: Path) -> str:
+def read_document(path: Path, max_bytes: int = DEFAULT_MAX_BYTES) -> str:
     """Return the text of ``path``, choosing the reader from its suffix.
 
-    Raises :class:`UnreadableFile` when the file cannot be opened or is damaged.
+    Raises :class:`UnreadableFile` when the file cannot be opened or is damaged,
+    and its subclass :class:`FileTooLarge` when a text file, or the text of a
+    PDF, is larger than ``max_bytes`` (a PDF file itself may be
+    ``PDF_SIZE_FACTOR`` times that). ``max_bytes=0`` switches the limit off.
     """
     suffix = path.suffix.lower()
     try:
         if suffix in PDF_SUFFIXES:
-            return read_pdf(path)
+            _check_size(path.stat().st_size, max_bytes * PDF_SIZE_FACTOR, "the file")
+            text = read_pdf(path)
+            _check_size(len(text), max_bytes, "its text")
+            return text
         if suffix in TEXT_SUFFIXES:
+            _check_size(path.stat().st_size, max_bytes, "the file")
             return read_text_file(path)
     except OSError as exc:
         raise UnreadableFile(f"cannot read file: {exc.strerror or exc}") from exc

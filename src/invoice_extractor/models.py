@@ -8,6 +8,10 @@ from decimal import Decimal
 from typing import Any
 
 
+#: Values of ``Invoice.document_type``.
+DOCUMENT_TYPES = ("invoice", "credit_note")
+
+
 def _number(value: Decimal | None) -> float | None:
     return float(value) if value is not None else None
 
@@ -78,6 +82,10 @@ class Invoice:
     Every field is optional: a value the heuristics could not find is ``None``
     and is reported in ``warnings`` rather than guessed. ``tax`` is the sum of
     ``taxes``; ``tax_rate`` is only set when there is a single tax line.
+
+    ``document_type`` is ``"invoice"`` or ``"credit_note"``. ``tax_inclusive``
+    is true when the tax lines say the tax is already part of the total
+    ("VAT included"). ``rounding`` is a signed "Round off" line.
     """
 
     source: str = ""
@@ -96,11 +104,19 @@ class Invoice:
     total: Decimal | None = None
     warnings: list[str] = field(default_factory=list)
     taxes: list[TaxLine] = field(default_factory=list)
+    document_type: str = "invoice"
+    tax_inclusive: bool = False
+    rounding: Decimal | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serialisable view (amounts as numbers, dates as ISO)."""
+        """Return a JSON-serialisable view (amounts as numbers, dates as ISO).
+
+        The keys and their types are described by
+        :func:`invoice_extractor.schema.invoice_schema`.
+        """
         return {
             "source": self.source,
+            "document_type": self.document_type,
             "invoice_number": self.invoice_number,
             "invoice_date": _iso(self.invoice_date),
             "due_date": _iso(self.due_date),
@@ -113,7 +129,9 @@ class Invoice:
             "shipping": _number(self.shipping),
             "tax": _number(self.tax),
             "tax_rate_percent": _number(self.tax_rate),
+            "tax_inclusive": self.tax_inclusive,
             "taxes": [line.to_dict() for line in self.taxes],
+            "rounding": _number(self.rounding),
             "total": _number(self.total),
             "warnings": list(self.warnings),
         }

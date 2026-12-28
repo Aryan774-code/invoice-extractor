@@ -14,6 +14,7 @@ CSV_COLUMNS = [
     "line_no", "description", "quantity", "unit_price", "amount",
     "subtotal", "discount", "shipping", "tax", "tax_rate_percent", "total", "warnings",
     "taxes", "sku", "line_discount", "line_discount_percent", "line_tax", "line_tax_percent",
+    "document_type", "tax_inclusive", "rounding",
 ]  # fmt: skip
 
 #: A spreadsheet runs a cell starting with one of these as a formula.
@@ -30,9 +31,14 @@ def _text(value: object) -> str:
         return ""
     if isinstance(value, Decimal):
         return format(value, "f")
+    if isinstance(value, bool):
+        return "true" if value else "false"
     text = str(value)
     # Text comes from untrusted documents; the quote makes a spreadsheet show it as is.
-    return "'" + text if text.startswith(_FORMULA_START) else text
+    # Spreadsheets ignore leading whitespace, so " =1+1" is a formula too.
+    if text.startswith(_FORMULA_START) or text.lstrip().startswith(_FORMULA_START):
+        return "'" + text
+    return text
 
 
 def _tax_text(line: TaxLine) -> str:
@@ -60,6 +66,7 @@ def to_csv(invoices: list[Invoice]) -> str:
             invoice.tax_rate, invoice.total, "; ".join(invoice.warnings),
             "; ".join(_tax_text(line) for line in invoice.taxes),
         ]  # fmt: skip
+        last = [invoice.document_type, invoice.tax_inclusive, invoice.rounding]
         rows = [
             (
                 [number, item.description, item.quantity, item.unit_price, item.amount],
@@ -68,5 +75,5 @@ def to_csv(invoices: list[Invoice]) -> str:
             for number, item in enumerate(invoice.line_items, start=1)
         ] or [([None] * 5, [None] * 5)]
         for row, extras in rows:
-            writer.writerow([_text(value) for value in (*head, *row, *tail, *extras)])
+            writer.writerow([_text(value) for value in (*head, *row, *tail, *extras, *last)])
     return buffer.getvalue()

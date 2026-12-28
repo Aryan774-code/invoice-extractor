@@ -1,0 +1,130 @@
+"""JSON Schema for the JSON output, built from the dataclasses in :mod:`.models`.
+
+The schema describes one element of the array that ``invoice-extract --format
+json`` prints, which is what :meth:`Invoice.to_dict` returns. It is derived
+from the dataclass fields, so a field added to the models cannot be forgotten
+here: ``invoice_schema`` raises if ``to_dict`` returns a key it cannot describe.
+"""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from typing import Any
+
+from invoice_extractor.models import DOCUMENT_TYPES, Invoice, LineItem, TaxLine
+
+SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
+SCHEMA_ID = "https://github.com/Aryan774-code/invoice-extractor/blob/main/schema/invoice.schema.json"
+
+_TEXT = {"type": "string"}
+_OPTIONAL_TEXT = {"type": ["string", "null"]}
+_NUMBER = {"type": "number"}
+_OPTIONAL_NUMBER = {"type": ["number", "null"]}
+_OPTIONAL_DATE = {"type": ["string", "null"], "format": "date"}
+
+#: Output key -> (schema, description). Keys are checked against ``to_dict``.
+_LINE_ITEM: dict[str, tuple[dict[str, Any], str]] = {
+    "description": (_TEXT, "Text of the row, wrapped lines joined."),
+    "quantity": (_OPTIONAL_NUMBER, "Quantity, if the table has such a column."),
+    "unit_price": (_OPTIONAL_NUMBER, "Price per unit, if the table has such a column."),
+    "amount": (_NUMBER, "Amount of the row (net, when both net and gross are shown)."),
+    "sku": (_TEXT, "Item code. Only present when the row has one."),
+    "discount": (_NUMBER, "Discount on the row as an amount. Only present when stated."),
+    "discount_rate_percent": (_NUMBER, "Discount on the row in percent. Only present when stated."),
+    "tax": (_NUMBER, "Tax on the row as an amount. Only present when stated."),
+    "tax_rate_percent": (_NUMBER, "Tax rate of the row in percent. Only present when stated."),
+}
+_LINE_ITEM_REQUIRED = ("description", "quantity", "unit_price", "amount")
+
+_TAX_LINE: dict[str, tuple[dict[str, Any], str]] = {
+    "label": (_TEXT, "Name of the tax as written, such as VAT or CGST."),
+    "rate_percent": (_OPTIONAL_NUMBER, "Rate in percent, if the line states one."),
+    "taxable_amount": (_OPTIONAL_NUMBER, "Amount the tax was charged on, if the line states it."),
+    "amount": (_NUMBER, "Amount of this tax."),
+}
+
+_INVOICE: dict[str, tuple[dict[str, Any], str]] = {
+    "source": (_TEXT, "File name the invoice was read from; empty when extracted from a string."),
+    "document_type": (
+        {"type": "string", "enum": list(DOCUMENT_TYPES)},
+        "credit_note when a line starts with \"Credit Note\" or \"Credit Memo\", otherwise invoice.",
+    ),
+    "invoice_number": (_OPTIONAL_TEXT, "Number of the document; on a credit note, the credit note's own number."),
+    "invoice_date": (_OPTIONAL_DATE, "Date of issue, ISO 8601."),
+    "due_date": (_OPTIONAL_DATE, "Payment due date, ISO 8601."),
+    "vendor": (_OPTIONAL_TEXT, "Who issued the document."),
+    "customer": (_OPTIONAL_TEXT, "Who it is addressed to."),
+    "currency": (
+        {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
+        "ISO 4217 code. A bare $ is reported as USD and Rs as INR.",
+    ),
+    "line_items": ({"type": "array", "items": {"$ref": "#/$defs/line_item"}}, "Rows of the item table, in order."),
+    "subtotal": (_OPTIONAL_NUMBER, "Sum of the rows before invoice-level discount, shipping and tax."),
+    "discount": (_OPTIONAL_NUMBER, "Invoice-level discount, always without a sign."),
+    "shipping": (_OPTIONAL_NUMBER, "Shipping, delivery, freight or postage."),
+    "tax": (_OPTIONAL_NUMBER, "Total tax: the stated total tax, otherwise the sum of taxes."),
+    "tax_rate_percent": (_OPTIONAL_NUMBER, "Rate of the tax when there is exactly one tax line, else null."),
+    "tax_inclusive": (
+        {"type": "boolean"},
+        "True when a tax line says the tax is already part of the total (\"VAT included\").",
+    ),
+    "taxes": ({"type": "array", "items": {"$ref": "#/$defs/tax_line"}}, "Every tax line of the totals block."),
+    "rounding": (_OPTIONAL_NUMBER, "A signed \"Round off\" line; part of the total."),
+    "total": (_OPTIONAL_NUMBER, "The invoice total. Negative on most credit notes."),
+    "warnings": (
+        {"type": "array", "items": _TEXT},
+        "Everything that was not found, was doubtful, or does not add up.",
+    ),
+}
+
+
+def _object(
+    title: str, fields: dict[str, tuple[dict[str, Any], str]], required: tuple[str, ...] | None = None
+) -> dict[str, Any]:
+    return {
+        "title": title,
+        "type": "object",
+        "properties": {name: {**schema, "description": text} for name, (schema, text) in fields.items()},
+        "required": list(required if required is not None else fields),
+        "additionalProperties": False,
+    }
+
+
+def _check_keys() -> None:
+    """Fail loudly if ``to_dict`` and this module have drifted apart."""
+    one = Decimal(1)
+    full_item = LineItem("x", one, one, one, sku="x", discount=one, discount_rate=one, tax=one, tax_rate=one)
+    produced = (
+        (Invoice().to_dict(), _INVOICE),
+        (full_item.to_dict(), _LINE_ITEM),
+        (TaxLine("x", one).to_dict(), _TAX_LINE),
+    )
+    for output, described in produced:
+        if set(output) != set(described):
+            raise RuntimeError(f"schema is out of date for the keys {sorted(set(output) ^ set(described))}")
+
+
+def invoice_schema() -> dict[str, Any]:
+    """Return the JSON Schema (draft 2020-12) of one extracted invoice."""
+    _check_keys()
+    schema: dict[str, Any] = {
+        "$schema": SCHEMA_DIALECT,
+        "$id": SCHEMA_ID,
+        "$comment": "Generated by invoice-extract --schema; do not edit by hand.",
+    }
+    schema.update(_object("Invoice", _INVOICE))
+    schema["description"] = (
+        "One invoice extracted by invoice-extractor. Amounts are JSON numbers; "
+        "a value that was not found is null and named in warnings."
+    )
+    schema["$defs"] = {
+        "line_item": _object("LineItem", _LINE_ITEM, _LINE_ITEM_REQUIRED),
+        "tax_line": _object("TaxLine", _TAX_LINE),
+    }
+    return schema
+
+
+def schema_json() -> str:
+    """Return :func:`invoice_schema` as pretty-printed JSON, as shipped in ``schema/invoice.schema.json``."""
+    return json.dumps(invoice_schema(), indent=2) + "\n"

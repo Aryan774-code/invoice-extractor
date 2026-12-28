@@ -11,6 +11,8 @@ import re
 from datetime import date
 
 from invoice_extractor.amounts import (
+    GROUP_MARK,
+    PAGE_MARK,
     detect_currency,
     detect_style,
     mark_fixed_groups,
@@ -22,6 +24,10 @@ from invoice_extractor.models import Invoice
 from invoice_extractor.totals import find_totals
 from invoice_extractor.validate import validate_invoice
 
+#: Longer runs of spaces are shortened to this, and longer lines are cut.
+MAX_GAP = 60
+MAX_LINE_LENGTH = 1000
+
 _WIDE_GAP = re.compile(r"\s{2,}|\t")
 _TOKEN = r"([A-Z0-9][A-Z0-9\-/_.]*)"
 _NUMBER_LABELLED = re.compile(
@@ -30,6 +36,16 @@ _NUMBER_LABELLED = re.compile(
 _NUMBER_LOOSE = re.compile(rf"\binvoice[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE)
 _LABEL_ALONE = re.compile(r"^(?:invoice|inv)\.?\s*(?:number|num\.?|no\.?|#|id)\s*[:#]?$", re.IGNORECASE)
 _TITLE_ALONE = re.compile(r"^(?:tax\s+)?invoice\s*[:#]?$", re.IGNORECASE)
+#: The same three for a credit note, whose own number counts, not the invoice it refers to.
+_CREDIT = r"credit[ \t]+(?:note|memo)"
+_CREDIT_LABELLED = re.compile(
+    rf"\b{_CREDIT}\.?[ \t]*(?:number|num\.?|no\.?|#|id)[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE
+)
+_CREDIT_LOOSE = re.compile(rf"\b{_CREDIT}[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE)
+_CREDIT_LABEL_ALONE = re.compile(rf"^{_CREDIT}\.?\s*(?:number|num\.?|no\.?|#|id)\s*[:#]?$", re.IGNORECASE)
+_CREDIT_TITLE_ALONE = re.compile(rf"^(?:tax\s+)?{_CREDIT}\s*[:#]?$", re.IGNORECASE)
+#: A line that starts with "Credit Note" makes the document one.
+_CREDIT_TITLE = re.compile(rf"^\s*(?:tax\s+)?{_CREDIT}\b", re.IGNORECASE)
 _NUMBER_BELOW = re.compile(rf"^#?{_TOKEN}(?=\s|$)", re.IGNORECASE)
 
 _INVOICE_DATE = re.compile(
@@ -90,12 +106,17 @@ def _number_in(cell: str) -> str | None:
     return token if any(ch.isdigit() for ch in token) and (is_whole or has_letter) else None
 
 
-def _find_invoice_number(lines: list[str]) -> str | None:
-    for pattern, alone in ((_NUMBER_LABELLED, _LABEL_ALONE), (_NUMBER_LOOSE, _TITLE_ALONE)):
+def _find_invoice_number(lines: list[str], credit_note: bool = False) -> str | None:
+    """Return the document's number; on a credit note its own number is tried first."""
+    searches = [(_NUMBER_LABELLED, _LABEL_ALONE), (_NUMBER_LOOSE, _TITLE_ALONE)]
+    if credit_note:
+        searches[:0] = [(_CREDIT_LABELLED, _CREDIT_LABEL_ALONE), (_CREDIT_LOOSE, _CREDIT_TITLE_ALONE)]
+    loose = (_NUMBER_LOOSE, _CREDIT_LOOSE)
+    for pattern, alone in searches:
         for line in lines:
             for match in pattern.finditer(line):
                 token = match.group(1).rstrip(".-/_")
-                is_date = pattern is _NUMBER_LOOSE and parse_date(token) is not None
+                is_date = pattern in loose and parse_date(token) is not None
                 if any(ch.isdigit() for ch in token) and not is_date:
                     return token
         for index, line in enumerate(lines):
@@ -170,20 +191,34 @@ def extract_invoice(
     ``today`` is only used for the "date in the future" check and defaults to
     the current date.
     """
-    text = re.sub(r"\r\n?|[\f\v\u2028\u2029]", "\n", text.removeprefix("\ufeff"))
-    text = re.sub(r" {200,}", " " * 200, text)  # keeps the patterns fast on odd input
+    text = text.removeprefix("\ufeff").replace(GROUP_MARK, " ").replace(PAGE_MARK, " ")
+    # A form feed is a page break: the item table may go on below it.
+    text = text.replace("\f", f"\n{PAGE_MARK}\n")
+    text = re.sub(r"\r\n?|[\v\u2028\u2029]", "\n", text)
+    # Very wide gaps and very long lines carry no extra meaning and make the
+    # patterns slow, so both are cut down before anything is matched.
+    text = re.sub(rf"[ \t]{{{MAX_GAP},}}", " " * MAX_GAP, text)
+    cut = [line[:MAX_LINE_LENGTH] for line in text.split("\n")]
+    too_long = len(text) - sum(map(len, cut)) - (len(cut) - 1)
+    text = "\n".join(cut)
     # A typographic minus is a sign wherever it touches a number or a currency.
     text = re.sub(r"\u2212|(?<=\s)\u2013(?=[\d$\u20ac\u00a3\u20b9])", "-", text)
     marked = mark_fixed_groups(text)
     style = detect_style(marked)
-    text = plain_spaces(text)
+    text = plain_spaces(text).replace(PAGE_MARK, "")
     lines = [line.rstrip() for line in text.split("\n")]
     invoice = Invoice(source=source)
+    if too_long:
+        invoice.warnings.append(
+            f"lines longer than {MAX_LINE_LENGTH} characters were cut; {too_long} character(s) were not read"
+        )
 
-    invoice.invoice_number = _find_invoice_number(lines)
+    if any(_CREDIT_TITLE.match(line) for line in lines):
+        invoice.document_type = "credit_note"
+    invoice.invoice_number = _find_invoice_number(lines, invoice.document_type == "credit_note")
     invoice.vendor = _find_vendor(lines)
     invoice.customer = _find_customer(lines)
-    invoice.currency = detect_currency(text)
+    invoice.currency = detect_currency(re.sub(r" {3,}", "  ", text))
 
     for field_name, label in (("invoice_date", _INVOICE_DATE), ("due_date", _DUE_DATE)):
         parsed = _find_date(lines, label, dayfirst)
@@ -200,7 +235,7 @@ def extract_invoice(
 
     table_lines = [line.rstrip() for line in marked.split("\n")]
     invoice.line_items, item_lines = find_line_items(table_lines, style, invoice.warnings)
-    rest = [line for index, line in enumerate(table_lines) if index not in item_lines]
+    rest = [line for index, line in enumerate(table_lines) if index not in item_lines and line != PAGE_MARK]
     find_totals(rest, invoice, style)
     invoice.warnings.extend(validate_invoice(invoice, today=today))
     return invoice
