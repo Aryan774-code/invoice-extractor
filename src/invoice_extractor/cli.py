@@ -11,7 +11,6 @@ from invoice_extractor import __version__
 from invoice_extractor.export import to_csv, to_json
 from invoice_extractor.extract import extract_invoice
 from invoice_extractor.models import Invoice
-from invoice_extractor.schema import schema_json
 from invoice_extractor.reader import (
     DEFAULT_MAX_BYTES,
     PDF_SUFFIXES,
@@ -21,6 +20,7 @@ from invoice_extractor.reader import (
     collect_files,
     read_document,
 )
+from invoice_extractor.schema import schema_json
 
 
 def build_parser() -> argparse.ArgumentParser:

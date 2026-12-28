@@ -7,7 +7,6 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-
 #: Values of ``Invoice.document_type``.
 DOCUMENT_TYPES = ("invoice", "credit_note")
 

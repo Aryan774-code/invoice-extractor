@@ -2,21 +2,86 @@ name: tests
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    name: pytest (${{ matrix.os }}, ${{ matrix.python-version }}, ${{ matrix.extras }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
+        extras: ["dev"]
+        no-skips: ["0"]
+        include:
+          - os: windows-latest
+            python-version: "3.13"
+            extras: "dev"
+            no-skips: "0"
+          # With the PDF extra every test must run: a skip fails this leg.
+          - os: ubuntu-latest
+            python-version: "3.13"
+            extras: "dev,pdf"
+            no-skips: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+      - name: Install
+        run: python -m pip install -e ".[${{ matrix.extras }}]"
+      - name: Run tests with coverage
+        env:
+          INVOICE_EXTRACTOR_NO_SKIPS: ${{ matrix.no-skips }}
+        run: python -m pytest --cov=invoice_extractor --cov-fail-under=94
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - name: Run tests
-        run: python -m pytest
+      - name: Ruff
+        run: ruff check .
+
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Mypy
+        run: mypy src
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install build tools
+        run: python -m pip install build twine
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Check the distributions
+        run: twine check dist/*
+      - name: The wheel carries the type marker
+        run: python -m zipfile -l dist/*.whl | grep -q "invoice_extractor/py.typed"

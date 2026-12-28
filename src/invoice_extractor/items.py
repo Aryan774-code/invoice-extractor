@@ -570,7 +570,7 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
     body = lines[header_index + 1 :]
     reader = _TableReader(layout, style, has_cents=any(_ENDS_WITH_CENTS.search(line) for line in body))
 
-    ignored = [cell for cell, role in zip(_split_cells(layout.header, layout.piped), layout.roles) if not role]
+    ignored = [cell for cell, role in zip(_split_cells(layout.header, layout.piped), layout.roles, strict=False) if not role]
     if ignored and len(layout.roles) > 1:
         names = ", ".join(repr(_plain(name)) for name in ignored)
         warnings.append(f"item table column(s) not recognised and ignored: {names}")

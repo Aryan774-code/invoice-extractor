@@ -22,6 +22,9 @@ dist/
 .idea/
 
 # Generated output
-/digest.md
-/digest.json
 /out/
+
+# Test and coverage output
+.coverage
+.coverage.*
+htmlcov/

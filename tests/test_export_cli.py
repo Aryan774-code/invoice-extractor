@@ -160,3 +160,17 @@ def test_unwritable_out_is_an_error_message(tmp_path: Path, capsys: pytest.Captu
     (tmp_path / "a.txt").write_text("Total 5.00 EUR\n", encoding="utf-8")
     assert main([str(tmp_path / "a.txt"), "--out", str(tmp_path)]) == 2
     assert "cannot write" in capsys.readouterr().err
+
+
+def test_runs_as_a_module_and_reports_one_version() -> None:
+    import subprocess
+    import sys
+    from importlib.metadata import version
+
+    import invoice_extractor
+
+    result = subprocess.run(
+        [sys.executable, "-m", "invoice_extractor", "--version"], capture_output=True, text=True, check=True
+    )
+    assert result.stdout.strip() == f"invoice-extract {invoice_extractor.__version__}"
+    assert version("invoice-extractor") == invoice_extractor.__version__
