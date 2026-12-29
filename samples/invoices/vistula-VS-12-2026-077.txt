@@ -1,0 +1,19 @@
+Vistula Bearings Sp. z o.o.
+ul. Przykladowa 8, 30-000 Krakow
+VAT ID: PL0000000000
+
+INVOICE VS/12/2026/077
+
+Date of issue: 2026-12-11
+Payment due: 2026-12-25
+Bill to: Kestrel Cloud Hosting GmbH
+
+| No | Description                    | Qty  | Unit price | Net amount |
+|----|--------------------------------|------|------------|------------|
+| 1  | Ball bearing 6204-2RS          | 500  | 6,40       | 3 200,00   |
+| 2  | Tapered roller bearing 30205   | 120  | 21,75      | 2 610,00   |
+| 3  | Bearing grease, 400 g          | 24   | 18,90      | 453,60     |
+
+Total net                                               6 263,60 PLN
+VAT 23%                                                 1 440,63 PLN
+Total gross                                             7 704,23 PLN

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "WS-30418",
+  "invoice_date": "2026-12-15",
+  "due_date": "2027-01-14",
+  "vendor": "Wrenfield Scaffolding Ltd",
+  "customer": "Thornbury Stationers Ltd",
+  "currency": "GBP",
+  "subtotal": 1150.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 230.0,
+  "rounding": null,
+  "total": 1380.0,
+  "line_items": [
+    {
+      "description": "Tower scaffold hire, 6 m",
+      "quantity": 4,
+      "unit_price": 185.0,
+      "amount": 740.0
+    },
+    {
+      "description": "Erect and dismantle",
+      "quantity": 1,
+      "unit_price": 320.0,
+      "amount": 320.0
+    },
+    {
+      "description": "Debris netting",
+      "quantity": 4,
+      "unit_price": 22.5,
+      "amount": 90.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 230.0
+    }
+  ]
+}

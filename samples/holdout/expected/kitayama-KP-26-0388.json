@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "KP-26-0388",
+  "invoice_date": "2026-12-17",
+  "due_date": null,
+  "vendor": "Kitayama Print Works Co., Ltd.",
+  "customer": "Sakura Kitchenware K.K.",
+  "currency": "JPY",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": 18000,
+  "rounding": null,
+  "total": 198000,
+  "line_items": [
+    {
+      "description": "Product catalogue, A4, 24 pp",
+      "quantity": 500,
+      "unit_price": 264,
+      "amount": 132000
+    },
+    {
+      "description": "Gift box sleeve, 2 colours",
+      "quantity": 1200,
+      "unit_price": 55,
+      "amount": 66000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Consumption tax",
+      "rate_percent": 10,
+      "amount": 18000
+    }
+  ]
+}

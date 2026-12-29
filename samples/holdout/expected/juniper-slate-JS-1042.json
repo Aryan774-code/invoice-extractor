@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "JS-1042",
+  "invoice_date": "2026-12-19",
+  "due_date": "2027-01-03",
+  "vendor": "Juniper & Slate Architects PLLC",
+  "customer": "Cedarline Cabinetry LLC",
+  "currency": "USD",
+  "subtotal": 7636.4,
+  "discount": 400.0,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 7236.4,
+  "line_items": [
+    {
+      "description": "Schematic design, showroom fit-out",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 6400.0
+    },
+    {
+      "description": "Structural review (sub-consultant)",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 1150.0
+    },
+    {
+      "description": "Reimbursable expenses - printing",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 86.4
+    }
+  ],
+  "taxes": []
+}

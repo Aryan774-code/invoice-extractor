@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "NT/1127",
+  "invoice_date": "2026-12-16",
+  "due_date": null,
+  "vendor": "Nilgiri Tea Estates",
+  "customer": "Konkan Fresh Foods LLP",
+  "currency": "INR",
+  "subtotal": 252000.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 12600.0,
+  "rounding": null,
+  "total": 264600.0,
+  "line_items": [
+    {
+      "description": "Orthodox black tea, FOP",
+      "quantity": 250,
+      "unit_price": 640.0,
+      "amount": 160000.0
+    },
+    {
+      "description": "Green tea, hand rolled",
+      "quantity": 80,
+      "unit_price": 1150.0,
+      "amount": 92000.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "IGST",
+      "rate_percent": 5,
+      "amount": 12600.0
+    }
+  ]
+}

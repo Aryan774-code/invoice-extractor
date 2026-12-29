@@ -4,12 +4,14 @@ Every file in ``samples/invoices`` has a hand-written answer in
 ``samples/expected`` with the same name. This script extracts each sample,
 compares it field by field, and prints how many fields were right.
 
-    python scripts/measure_accuracy.py            # table
+    python scripts/measure_accuracy.py            # table for the main set
+    python scripts/measure_accuracy.py --holdout  # the held-out set in samples/holdout
     python scripts/measure_accuracy.py --json     # the same numbers as JSON
 
-The samples are synthetic and were written alongside the tool, so the result
-shows that the documented layouts still work. It is not an estimate of accuracy
-on real-world invoices.
+The main set was used to find and fix bugs, so its score says that the
+documented layouts still work. The held-out set was written after those fixes
+and nothing was changed because of it. Both are synthetic and were written
+alongside the tool; neither is an estimate of accuracy on real-world invoices.
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ from invoice_extractor.reader import read_text_file
 ROOT = Path(__file__).resolve().parent.parent
 INVOICES = ROOT / "samples" / "invoices"
 EXPECTED = ROOT / "samples" / "expected"
+HOLDOUT_INVOICES = ROOT / "samples" / "holdout" / "invoices"
+HOLDOUT_EXPECTED = ROOT / "samples" / "holdout" / "expected"
 
 #: Fields compared as they are. ``line_items`` and ``taxes`` are compared as whole lists.
 SCALAR_FIELDS = (
@@ -67,6 +71,7 @@ class Report:
     """Which fields were right, per sample."""
 
     samples: list[str] = field(default_factory=list)
+    name: str = "bundled"  #: which set was measured
     wrong: dict[str, list[str]] = field(default_factory=dict)  #: sample -> fields that differ
 
     @property
@@ -88,6 +93,7 @@ class Report:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "set": self.name,
             "samples": len(self.samples),
             "fields_per_sample": len(FIELDS),
             "fields_correct": self.correct,
@@ -104,7 +110,7 @@ class Report:
         lines.append("")
         lines.append(
             f"{self.correct} of {self.total} fields correct "
-            f"({100 * self.correct / self.total:.1f}%) over {count} bundled samples; "
+            f"({100 * self.correct / self.total:.1f}%) over {count} {self.name} samples; "
             f"{self.fully_correct} of {count} samples fully correct"
         )
         for sample, fields in self.wrong.items():
@@ -113,9 +119,9 @@ class Report:
         return "\n".join(lines) + "\n"
 
 
-def measure(invoices: Path = INVOICES, expected_dir: Path = EXPECTED) -> Report:
+def measure(invoices: Path = INVOICES, expected_dir: Path = EXPECTED, name: str = "bundled") -> Report:
     """Extract every sample and compare it with its expected answer."""
-    report = Report()
+    report = Report(name=name)
     for path in sorted(invoices.glob("*.txt")):
         expected = json.loads((expected_dir / f"{path.stem}.json").read_text(encoding="utf-8"))
         actual = extract_invoice(read_text_file(path), source=path.name, today=date(2027, 1, 1)).to_dict()
@@ -127,8 +133,9 @@ def measure(invoices: Path = INVOICES, expected_dir: Path = EXPECTED) -> Report:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--json", action="store_true", help="print the numbers as JSON")
+    parser.add_argument("--holdout", action="store_true", help="measure the held-out set in samples/holdout")
     args = parser.parse_args(argv)
-    report = measure()
+    report = measure(HOLDOUT_INVOICES, HOLDOUT_EXPECTED, "held-out") if args.holdout else measure()
     sys.stdout.write(json.dumps(report.to_dict(), indent=2) + "\n" if args.json else report.to_text())
     return 0
 

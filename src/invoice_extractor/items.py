@@ -51,10 +51,14 @@ _COLUMNS = (
     ("qty", r"qty\.?|quantity|hours|hrs|units"),
     ("ignored", r"hsn(?:\s*/\s*sac)?(?:\s*code)?|sac(?:\s*code)?"),
     ("sku", r"sku|(?:item|product|part|article|stock)\s*(?:code|no\.?|number|#|id)|code|article"),
-    ("position", r"#|no\.?|pos\.?|line|(?:s|sr|sl)\.?\s*no\.?"),
+    ("position", r"#|no\.?|pos\.?|line|(?:s|sr|sl)\.?\s*no\.?|sr\.?|sl\.?"),
     ("measure", r"unit|uom"),
     ("date", r"(?:service\s+)?date"),
-    ("desc", r"(?:(?:item|product|service)\s+)?(?:descriptions?|details|particulars)|items?|services?|products?"),
+    (
+        "desc",
+        r"(?:(?:item|product|service)\s+)?(?:descriptions?(?:\s+of\s+(?:goods|services|items|work|supply)"
+        r"(?:\s*(?:/|&|and|or)\s*(?:goods|services))?)?|details|particulars)|items?|services?|products?",
+    ),
 )
 _COLUMN = re.compile("|".join(f"(?P<{role}>{names})" for role, names in _COLUMNS), re.IGNORECASE)
 _COLUMN_AT_WORD = re.compile(rf"(?<!\w)(?:{_COLUMN.pattern})(?!\w)", re.IGNORECASE)
@@ -96,6 +100,8 @@ _CELL_VALUE = {
     "position": r".*",
     "measure": r".*",
 }
+_VALUE_PATTERN = {role: re.compile(pattern, re.IGNORECASE) for role, pattern in _VALUE.items()}
+_CELL_PATTERN = {role: re.compile(pattern, re.IGNORECASE) for role, pattern in _CELL_VALUE.items()}
 _BLANK_CELL = {"", "-", "\u2013", "\u2014", "n/a", "N/A"}
 
 _FULL_ROW = ("desc", "qty", "unit", "amount")
@@ -105,11 +111,13 @@ _BARE_INTEGER = re.compile(r"\d+")
 _ENDS_WITH_CENTS = re.compile(r"[.,]\d{2}\D{0,5}$")
 _LEFTOVER_VALUES = re.compile(r"(?:%|\d[.,]\d{2}|(?:^|\s)\d+\s+\d+)$")
 _JOINABLE = re.compile(r"(?<![\d.,])(?P<head>\d{1,3}) (?=\d{3}(?!\d))")
+#: ``2.000`` or ``12.500``: a point that may group thousands.
+_POINT_GROUP = re.compile(r"(?<![\d.,])[1-9]\d{0,2}\.\d{3}(?![\d.,])")
 _MAX_JOINS = 6
 #: Characters of alternative readings one table may try (rows x readings x
 #: length). Beyond it rows are read as written, with a warning; this bounds the
 #: time spent on a document full of digits separated by single spaces.
-_READING_BUDGET = 1_000_000
+_READING_BUDGET = 300_000
 
 
 def _row_regex(roles: tuple[str, ...]) -> re.Pattern[str]:
@@ -222,9 +230,16 @@ def _readings(row: str, joins: bool = True) -> list[tuple[int, str]]:
 class _TableReader:
     """Reads the rows of one table and collects the warnings about them."""
 
-    def __init__(self, layout: _Layout, style: NumberStyle, has_cents: bool) -> None:
+    def __init__(self, layout: _Layout, style: NumberStyle, has_cents: bool, alternative: bool = True) -> None:
         self.layout = layout
         self.style = style
+        self.row_style = style  #: how the numbers of the row read last were understood
+        #: The same reader for a document whose points group thousands (``12.500`` is 12500).
+        self._grouped = (
+            _TableReader(layout, replace(style, decimal_comma=True), has_cents, alternative=False)
+            if alternative and not style.decimal_comma
+            else None
+        )
         self.has_cents = has_cents
         self.warnings: list[str] = []
         self._doubtful: dict[str, None] = {}
@@ -261,6 +276,17 @@ class _TableReader:
         """Return the item on ``row``, or ``None`` if it has no amount."""
         self._doubtful.clear()
         item = self._read(row)
+        self.row_style = self.style
+        if item is not None and self._grouped is not None and _POINT_GROUP.search(row) and not row_adds_up(item):
+            # "2.000  12.500  25.000.000" only adds up if the points group thousands.
+            other = self._grouped.read(row)
+            if other is not None and row_adds_up(other):
+                self._doubtful.clear()
+                self.warnings.extend(self._grouped.warnings)
+                item, self.row_style = other, self._grouped.style
+            self._grouped.warnings.clear()
+            if item is other:
+                return item
         if item is not None:
             for value in self._doubtful:
                 self.warnings.append(
@@ -286,7 +312,7 @@ class _TableReader:
         self, roles: tuple[str, ...], values: list[str], delimited: bool = False
     ) -> LineItem | None:
         """Build an item from one value per column; ``None`` if a value does not fit its column."""
-        patterns = _CELL_VALUE if delimited else _VALUE
+        patterns = _CELL_PATTERN if delimited else _VALUE_PATTERN
         columns: dict[str, list[str]] = {}
         for role, value in zip(roles, values, strict=True):
             if role in ("", "ignored", "position", "measure"):
@@ -301,7 +327,7 @@ class _TableReader:
                 if value in _BLANK_CELL:
                     continue
                 value = mark_plain_groups(value) if delimited else value
-                if not re.fullmatch(patterns[role], value, re.IGNORECASE) or self._number(value) is None:
+                if not patterns[role].fullmatch(value) or self._number(value) is None:
                     return None
             columns.setdefault(role, []).append(value)
         if "amount" not in columns:
@@ -524,13 +550,15 @@ def _is_noise(line: str) -> bool:
     return not stripped or stripped == PAGE_MARK or RULE_LINE.match(stripped) is not None
 
 
-def _repeated_header(body: list[str], start: int, headers: list[int], reader: _TableReader) -> int | None:
+def _repeated_header(
+    body: list[str], start: int, headers: set[int], last_header: int, reader: _TableReader
+) -> int | None:
     """Return the index of the table header repeated on the next page, if ``start`` begins a page footer.
 
     That is the case when the header comes again (``headers`` lists where)
     within ``_PAGE_GAP`` lines and no line in between is an item row.
     """
-    if not any(start < index for index in headers):
+    if start >= last_header:
         return None
     seen = 0
     for index in range(start, len(body)):
@@ -579,7 +607,8 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
     used: set[int] = set()
     first = header_index + 1
     header_words = layout.header.split()
-    headers = [index for index, line in enumerate(body) if line.split() == header_words]
+    headers = {index for index, line in enumerate(body) if line.split() == header_words}
+    last_header = max(headers, default=-1)
     position = 0
     after_gap = False  # the previous line was blank, a rule or a page break
     rows = 0
@@ -598,7 +627,7 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
         ends = (is_totals_line(label) or _TABLE_END.match(label) is not None) and not _is_item_despite_label(item)
         wrapped = last_row is not None and (stripped[0].islower() or _indent(line) > last_row.indent)
         if ends or is_break or (item is None and (after_gap or not wrapped)):
-            resume = _repeated_header(body, position - 1, headers, reader)
+            resume = _repeated_header(body, position - 1, headers, last_header, reader)
             if resume is not None:  # a page footer: go on below the header of the next page
                 del reader.warnings[noted:]
                 used.update(range(number, first + resume + 1))
@@ -613,7 +642,7 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
             last_row = _Row(item, number, _indent(line))
             entries.append(last_row)
             rows += 1
-            _note_ambiguous_numbers(item, stripped, style, rows, reader.warnings)
+            _note_ambiguous_numbers(item, stripped, reader.row_style, rows, reader.warnings)
         else:
             filled = sum(cell not in _BLANK_CELL for cell in _split_cells(stripped, layout.piped))
             broken = filled > (1 if layout.piped else 2)

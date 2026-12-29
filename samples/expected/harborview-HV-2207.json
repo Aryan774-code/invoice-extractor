@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HV-2207",
+  "invoice_date": "2026-12-19",
+  "due_date": "2027-01-18",
+  "vendor": "HARBORVIEW MARINE ELECTRIC, INC.",
+  "customer": "Tidewater Logistics Inc.",
+  "currency": "USD",
+  "subtotal": 3647.9,
+  "discount": null,
+  "shipping": null,
+  "tax": 291.83,
+  "rounding": null,
+  "total": 3939.73,
+  "line_items": [
+    {
+      "description": "Marine electrician, journeyman",
+      "quantity": 16.5,
+      "unit_price": 95.0,
+      "amount": 1567.5
+    },
+    {
+      "description": "Reefer receptacle, 480V 32A",
+      "quantity": 8,
+      "unit_price": 212.0,
+      "amount": 1696.0
+    },
+    {
+      "description": "Conduit and fittings (lot)",
+      "quantity": 1,
+      "unit_price": 384.4,
+      "amount": 384.4
+    }
+  ],
+  "taxes": [
+    {
+      "label": "State Tax",
+      "rate_percent": 6.5,
+      "amount": 237.11
+    },
+    {
+      "label": "County Tax",
+      "rate_percent": 1.5,
+      "amount": 54.72
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "BR-1190",
+  "invoice_date": "2026-12-21",
+  "due_date": "2027-01-20",
+  "vendor": "Brennan & Oakes Joinery Ltd",
+  "customer": "Brightleaf Office Supplies Ltd.",
+  "currency": "EUR",
+  "subtotal": 5885.0,
+  "discount": 294.25,
+  "shipping": null,
+  "tax": 1285.87,
+  "rounding": null,
+  "total": 6876.62,
+  "line_items": [
+    {
+      "description": "Oak reception desk, 1800 mm",
+      "quantity": 4,
+      "unit_price": 1150.0,
+      "amount": 4600.0
+    },
+    {
+      "description": "Wall shelf, floating, 900 mm",
+      "quantity": 10,
+      "unit_price": 86.5,
+      "amount": 865.0
+    },
+    {
+      "description": "Delivery and fitting",
+      "quantity": 1,
+      "unit_price": 420.0,
+      "amount": 420.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 23,
+      "amount": 1285.87
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -69,9 +70,12 @@ def _net_amount(item: LineItem, unit: Decimal = _CENT) -> Decimal:
     return net.quantize(unit, rounding=ROUND_HALF_UP)
 
 
-def _check_row(item: LineItem, number: int, unit: Decimal = _CENT) -> list[str]:
+def _check_row(item: LineItem, number: int, unit: Decimal = _CENT, credit: bool = False) -> list[str]:
     expected = _after_discount(item)
     if expected is None or item.unit_price is None or row_adds_up(item, unit):
+        return []
+    # A credit note may print the quantity as it was sold and only the amount as negative.
+    if credit and row_adds_up(replace(item, amount=-item.amount), unit):
         return []
     sums = f"{item.quantity} x {_fmt(item.unit_price, unit)}"
     if item.discount is not None:
@@ -175,7 +179,8 @@ def validate_invoice(invoice: Invoice, today: date | None = None) -> list[str]:
     """Return human-readable warnings for ``invoice``.
 
     Checks: required fields are present, each row's quantity x unit price
-    (less its own discount) equals its amount, rows add up to the subtotal,
+    (less its own discount) equals its amount (on a credit note also with the
+    opposite sign), rows add up to the subtotal,
     subtotal - discount + shipping + tax + rounding equals the total, each tax
     line matches its stated rate, the tax lines add up to a stated total tax,
     and the dates are plausible.
@@ -229,7 +234,7 @@ def _check_sums(invoice: Invoice, unit: Decimal) -> list[str]:
     """Check the rows, the subtotal, the taxes and the total against each other."""
     warnings: list[str] = []
     for number, item in enumerate(invoice.line_items, start=1):
-        warnings.extend(_check_row(item, number, unit))
+        warnings.extend(_check_row(item, number, unit, credit=invoice.document_type == "credit_note"))
 
     line_sum = sum((_net_amount(item, unit) for item in invoice.line_items), Decimal(0))
     if invoice.line_items and invoice.subtotal is not None:

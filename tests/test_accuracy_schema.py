@@ -36,11 +36,27 @@ accuracy = _load_script()
 
 
 def test_every_sample_has_an_expected_answer_and_the_other_way_round() -> None:
-    invoices = {path.stem for path in accuracy.INVOICES.glob("*.txt")}
-    expected = {path.stem for path in accuracy.EXPECTED.glob("*.json")}
-    assert invoices == expected and len(invoices) >= 12
-    for path in accuracy.EXPECTED.glob("*.json"):
-        assert set(json.loads(path.read_text(encoding="utf-8"))) == set(accuracy.FIELDS), path.name
+    for folder, expected_dir, least in (
+        (accuracy.INVOICES, accuracy.EXPECTED, 30),
+        (accuracy.HOLDOUT_INVOICES, accuracy.HOLDOUT_EXPECTED, 8),
+    ):
+        invoices = {path.stem for path in folder.glob("*.txt")}
+        expected = {path.stem for path in expected_dir.glob("*.json")}
+        assert invoices == expected and len(invoices) >= least
+        for path in expected_dir.glob("*.json"):
+            assert set(json.loads(path.read_text(encoding="utf-8"))) == set(accuracy.FIELDS), path.name
+
+
+def test_the_main_set_covers_the_formats_it_claims() -> None:
+    expected = [json.loads(path.read_text(encoding="utf-8")) for path in accuracy.EXPECTED.glob("*.json")]
+    texts = [path.read_text(encoding="utf-8") for path in accuracy.INVOICES.glob("*.txt")]
+    currencies = {entry["currency"] for entry in expected}
+    assert {"USD", "EUR", "GBP", "INR", "CHF", "JPY", "KRW", "VND", "CAD", "AUD", "NOK", "PLN"} <= currencies
+    assert sum(entry["document_type"] == "credit_note" for entry in expected) >= 4
+    assert sum(len(entry["taxes"]) > 1 for entry in expected) >= 6
+    assert sum(entry["discount"] is not None for entry in expected) >= 5
+    assert sum(entry["rounding"] is not None for entry in expected) >= 4
+    assert sum("\f" in text or "Page 1 of" in text for text in texts) >= 3  # tables over several pages
 
 
 def test_accuracy_over_the_bundled_samples(capsys: pytest.CaptureFixture[str]) -> None:
@@ -49,21 +65,37 @@ def test_accuracy_over_the_bundled_samples(capsys: pytest.CaptureFixture[str]) -
         print("\n" + report.to_text(), end="")
 
     assert report.total == len(report.samples) * len(accuracy.FIELDS)
-    # A regression in any field of any sample shows up here.
-    assert report.correct / report.total >= 0.97, report.to_text()
-    # The two layouts the samples are known to get wrong; see "Measured accuracy" in the README.
+    # A regression in any field of any sample of the main set shows up here.
+    assert {sample: fields for sample, fields in report.wrong.items() if fields} == {}, report.to_text()
+
+
+def test_accuracy_over_the_held_out_samples() -> None:
+    """The held-out set is not fixed towards: its wrong fields are pinned, not repaired."""
+    report = accuracy.measure(accuracy.HOLDOUT_INVOICES, accuracy.HOLDOUT_EXPECTED, "held-out")
     assert {sample: fields for sample, fields in report.wrong.items() if fields} == {
-        "hoshizora-HZ-2026-1207.txt": ["tax", "taxes"],
-        "quill-ink-QI-2026-044.txt": ["customer"],
-    }
+        "juniper-slate-JS-1042.txt": ["discount"],
+        "kitayama-KP-26-0388.txt": ["tax", "taxes"],
+        "wrenfield-WS-30418.txt": ["line_items"],
+    }, report.to_text()
 
 
-def test_readme_states_the_measured_numbers() -> None:
-    report = accuracy.measure()
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert f"{report.correct} of {report.total} fields" in readme
-    assert f"{len(report.samples)} bundled samples" in readme
-    assert not re.search(r"accuracy has not been measured", readme, re.IGNORECASE)
+def test_documents_state_the_measured_numbers() -> None:
+    main_set = accuracy.measure()
+    held_out = accuracy.measure(accuracy.HOLDOUT_INVOICES, accuracy.HOLDOUT_EXPECTED, "held-out")
+    for name in ("README.md", "docs/accuracy.md"):
+        text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+        for report in (main_set, held_out):
+            share = f"{100 * report.correct / report.total:.1f}%"
+            assert f"{report.correct} of {report.total} ({share})" in text, name
+            assert f"{report.fully_correct} of {len(report.samples)}" in text, name
+        assert "synthetic" in text and "written alongside the tool" in text, name
+        assert not re.search(r"accuracy has not been measured", text, re.IGNORECASE)
+    page = (ROOT / "docs" / "accuracy.md").read_text(encoding="utf-8")
+    for field_name, right in main_set.per_field.items():
+        held = held_out.per_field[field_name]
+        row = re.search(rf"^\| `{field_name}` \|.*$", page, re.MULTILINE)
+        assert row is not None, field_name
+        assert row[0].endswith(f"| {right}/{len(main_set.samples)} | {held}/{len(held_out.samples)} |"), row[0]
 
 
 def test_comparison_is_strict_about_values() -> None:
@@ -74,6 +106,7 @@ def test_comparison_is_strict_about_values() -> None:
     shorter = dict(expected, line_items=expected["line_items"][:-1])
     assert not accuracy.field_matches("line_items", expected, shorter)
     assert accuracy.main(["--json"]) == 0
+    assert accuracy.main(["--holdout"]) == 0
 
 
 # --- schema -------------------------------------------------------------------------
@@ -113,7 +146,7 @@ def test_published_schema_file_is_up_to_date(capsys: pytest.CaptureFixture[str])
 def test_every_sample_output_fits_the_schema() -> None:
     schema = invoice_schema()
     invoices, skipped = process_path(accuracy.INVOICES)
-    assert skipped == [] and len(invoices) >= 12
+    assert skipped == [] and len(invoices) >= 30
     for invoice in invoices:
         _check(invoice.to_dict(), schema, schema)
     assert json.loads(json.dumps(schema)) == schema

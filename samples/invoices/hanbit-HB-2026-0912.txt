@@ -1,0 +1,18 @@
+Hanbit Display Parts Co., Ltd.
+88 Yeje-ro, Example-gu, Suwon
+
+INVOICE
+
+Invoice No: HB-2026-0912
+Invoice Date: 2026-12-12
+Due Date: 2027-01-11
+Bill To: Hoshizora Trading Co., Ltd.
+
+Description                     Qty    Unit Price         Amount
+LCD driver board, 15.6 in        40       ₩18,500       ₩740,000
+Backlight inverter               40        ₩6,200       ₩248,000
+Ribbon cable, 30 pin            100          ₩950        ₩95,000
+
+Subtotal                                              ₩1,083,000
+VAT (10%)                                               ₩108,300
+Total                                                 ₩1,191,300

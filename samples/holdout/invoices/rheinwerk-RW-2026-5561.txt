@@ -1,0 +1,18 @@
+Rheinwerk Antriebstechnik GmbH
+Beispielallee 40, 50667 Koeln
+VAT ID: DE000000000
+
+Invoice No. RW-2026-5561
+Invoice date 14.12.2026
+Due date 13.01.2027
+Customer Helvetia Praezisionsteile AG
+
+Pos.  Article     Description                Qty    Unit price       Total
+1     GM-0750     Gear motor 0,75 kW           6        318,40    1.910,40
+2     FU-0750     Frequency inverter           6        204,00    1.224,00
+3     KB-4X15     Motor cable 4x1,5 (m)      120          2,35      282,00
+
+Subtotal                                                          3.416,40
+Shipping                                                             48,00
+VAT 19%                                                             658,24
+Total EUR                                                         4.122,64

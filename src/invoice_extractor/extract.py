@@ -8,6 +8,7 @@ are missed, which the validation step reports as warnings.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date
 
 from invoice_extractor.amounts import (
@@ -16,6 +17,7 @@ from invoice_extractor.amounts import (
     detect_currency,
     detect_style,
     mark_fixed_groups,
+    minor_unit,
     plain_spaces,
 )
 from invoice_extractor.dates import ParsedDate, parse_date
@@ -29,6 +31,8 @@ MAX_GAP = 60
 MAX_LINE_LENGTH = 1000
 
 _WIDE_GAP = re.compile(r"\s{2,}|\t")
+#: ``12,345``: a comma that groups thousands.
+_COMMA_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])")
 _TOKEN = r"([A-Z0-9][A-Z0-9\-/_.]*)"
 _NUMBER_LABELLED = re.compile(
     rf"\b(?:invoice|inv)\.?\s*(?:number|num\.?|no\.?|#|id)[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE
@@ -44,8 +48,11 @@ _CREDIT_LABELLED = re.compile(
 _CREDIT_LOOSE = re.compile(rf"\b{_CREDIT}[ \t]*[:#]?[ \t]*{_TOKEN}", re.IGNORECASE)
 _CREDIT_LABEL_ALONE = re.compile(rf"^{_CREDIT}\.?\s*(?:number|num\.?|no\.?|#|id)\s*[:#]?$", re.IGNORECASE)
 _CREDIT_TITLE_ALONE = re.compile(rf"^(?:tax\s+)?{_CREDIT}\s*[:#]?$", re.IGNORECASE)
-#: A line that starts with "Credit Note" makes the document one.
-_CREDIT_TITLE = re.compile(rf"^\s*(?:tax\s+)?{_CREDIT}\b", re.IGNORECASE)
+#: A line whose first column is the title "Credit Note", alone or with a number
+#: or date, makes the document one. "Credit note CN-9 applied" on an invoice does not.
+_CREDIT_TITLE = re.compile(
+    rf"^(?:tax\s+)?{_CREDIT}\s*(?:(?:number|num|no|id|date)\b.*|[:#].*|\S*\d\S*)?$", re.IGNORECASE
+)
 _NUMBER_BELOW = re.compile(rf"^#?{_TOKEN}(?=\s|$)", re.IGNORECASE)
 
 _INVOICE_DATE = re.compile(
@@ -67,10 +74,12 @@ _DUE_DATE = re.compile(
 _VENDOR = re.compile(r"^\s*(?:from|vendor|seller|supplier|issued by|billed by)\s*:\s*(.+)$", re.IGNORECASE)
 _CUSTOMER = re.compile(
     r"^\s*(?:(?:bill(?:ed)? to|invoice to|sold to)\b"
-    r"|(?:customer|client)\b(?!\s*(?:no|number|num|id|ref\w*|code|account|vat|gst\w*|tax|po|order|phone|tel"
-    r"|e-?mail|contact|services?)\b|\s*#))\s*:?\s*(.*)$",
+    r"|(?:customer|client|buyer)\b(?!\s*(?:no|number|num|id|ref\w*|code|account|vat|gst\w*|tax|po|order|phone|tel"
+    r"|e-?mail|contact|services?)\b|\s*#|['\u2019]))\s*:?\s*(.*)$",
     re.IGNORECASE,
 )
+#: A bare "To: Example Corp". Only used when no other customer label is found.
+_PLAIN_TO = re.compile(r"^\s*to\s*:\s*(.+)$", re.IGNORECASE)
 _OTHER_PARTY = re.compile(r"^(?:ship|deliver|bill|sold)\w*\s+to\b|:$", re.IGNORECASE)
 _TITLE = re.compile(
     r"^\s*(?:(?:(?:tax|sales|commercial|pro\s?-?forma)\s+)?invoice(?:\s*(?:(?:number|no|num|id)\b|#|\d).*)?"
@@ -175,6 +184,12 @@ def _find_customer(lines: list[str]) -> str | None:
             if following.strip():
                 return _first_column(following)
         return None
+    for line in lines:
+        if match := _PLAIN_TO.match(line):
+            value = _first_column(match.group(1))
+            # "To: 2026-12-31" ends a period and "To: be collected" is a note.
+            if value[:1].isupper() and parse_date(value) is None:
+                return value
     return None
 
 
@@ -213,7 +228,7 @@ def extract_invoice(
             f"lines longer than {MAX_LINE_LENGTH} characters were cut; {too_long} character(s) were not read"
         )
 
-    if any(_CREDIT_TITLE.match(line) for line in lines):
+    if any(_CREDIT_TITLE.match(_first_column(line)) for line in lines):
         invoice.document_type = "credit_note"
     invoice.invoice_number = _find_invoice_number(lines, invoice.document_type == "credit_note")
     invoice.vendor = _find_vendor(lines)
@@ -232,6 +247,10 @@ def extract_invoice(
             invoice.warnings.append(
                 f"{field_name} is ambiguous; read as {parsed.value.isoformat()} ({order} order)"
             )
+
+    # Yen, won and dong have no decimals, so "1.250" is 1250 unless the commas do the grouping.
+    if minor_unit(invoice.currency) == 1 and not style.decimal_comma and not _COMMA_GROUPS.search(marked):
+        style = replace(style, decimal_comma=True)
 
     table_lines = [line.rstrip() for line in marked.split("\n")]
     invoice.line_items, item_lines = find_line_items(table_lines, style, invoice.warnings)

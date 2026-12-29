@@ -1,0 +1,57 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "KF-5521",
+  "invoice_date": "2026-12-20",
+  "due_date": null,
+  "vendor": "Konkan Fresh Foods LLP",
+  "customer": "Saltbush Cafe Supplies Pty Ltd",
+  "currency": "INR",
+  "subtotal": 56760.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 4837.2,
+  "rounding": -0.2,
+  "total": 61597.0,
+  "line_items": [
+    {
+      "description": "Alphonso mango pulp, 850 g",
+      "quantity": 120,
+      "unit_price": 185.0,
+      "amount": 22200.0
+    },
+    {
+      "description": "Cashew kernels W320, 1 kg",
+      "quantity": 30,
+      "unit_price": 940.0,
+      "amount": 28200.0
+    },
+    {
+      "description": "Kokum syrup, 750 ml",
+      "quantity": 48,
+      "unit_price": 132.5,
+      "amount": 6360.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 6,
+      "amount": 1713.6
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 6,
+      "amount": 1713.6
+    },
+    {
+      "label": "CGST",
+      "rate_percent": 2.5,
+      "amount": 705.0
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 2.5,
+      "amount": 705.0
+    }
+  ]
+}

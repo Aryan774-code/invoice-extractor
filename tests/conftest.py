@@ -8,6 +8,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from hypothesis import settings
+
+# Property tests are repeatable: the same examples on every run and machine,
+# and no deadline, so a slow CI runner cannot make them fail.
+settings.register_profile("ci", derandomize=True, deadline=None, max_examples=200)
+settings.register_profile("quick", derandomize=True, deadline=None, max_examples=25)
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "invoices"
 

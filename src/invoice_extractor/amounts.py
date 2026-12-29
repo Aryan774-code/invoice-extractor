@@ -79,6 +79,8 @@ _MONEY_WORD = (
 _CODE_BY_AMOUNT = re.compile(
     rf"\b({_CODE_GROUP})\s?-?(?=\d)|(?:(?<=\d)|(?<=\d[)\-]))\s?({_CODE_GROUP})\b"
     rf"|(?i:\b{_MONEY_WORD})[ \t]*[(\[]({_CODE_GROUP})[)\]]"
+    # "Total NOK     51 000,63": the code between a money word and its amount.
+    rf"|(?i:\b{_MONEY_WORD})[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
 )
 #: A code named in words, or alone in a cell ("Amount    EUR"). A code inside
 #: ordinary text ("CAD drafting", "RON SMITH") says nothing about the currency.
@@ -88,7 +90,7 @@ _CODE_NAMED = re.compile(
     re.MULTILINE,
 )
 _DOLLAR = re.compile(rf"\b({_DOLLAR_GROUP})")
-_RUPEES = re.compile(r"\bRs\.?\s?(?=\d)", re.IGNORECASE)
+_RUPEES = re.compile(r"\bRs\.?\s?(?=-?\d)", re.IGNORECASE)
 
 _GROUP_SPACE = rf"[ {_FIXED_SPACES}{GROUP_MARK}{_APOSTROPHES}]"
 _NUMBER = re.compile(rf"\d{{1,3}}(?:{_GROUP_SPACE}\d{{3}})+(?!\d)(?:[.,][\d.,]*\d)?|\d[\d.,]*\d|\d")
@@ -207,6 +209,10 @@ def detect_style(text: str) -> NumberStyle:
     )
 
 
+_POINT_THEN_THREE = re.compile(r"[1-9]\d{0,2}\.\d{3}")
+_COMMA_THEN_THREE = re.compile(r"[1-9]\d{0,2},\d{3}")
+
+
 def ambiguity(text: str, style: NumberStyle) -> str | None:
     """Explain how an ambiguous number was read, or return ``None`` if it is clear.
 
@@ -217,12 +223,12 @@ def ambiguity(text: str, style: NumberStyle) -> str | None:
     """
     match = _NUMBER.search(text)
     digits = match.group(0) if match else ""
-    if re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", digits):
+    if _POINT_THEN_THREE.fullmatch(digits):
         if style.decimal_comma:
             return None  # the document writes 2.500,00, so the point groups thousands
         other = digits.replace(".", "")
         return f"{digits!r} is ambiguous; read as {digits} (decimal point), not {other}"
-    if style.decimal_comma and re.fullmatch(r"[1-9]\d{0,2},\d{3}", digits):
+    if style.decimal_comma and _COMMA_THEN_THREE.fullmatch(digits):
         value, other = digits.replace(",", ""), digits.replace(",", ".")
         return f"{digits!r} is ambiguous; read as {value} (thousands separator), not {other}"
     return None
@@ -253,7 +259,8 @@ def detect_currency(text: str) -> str | None:
 
     Order of preference: an explicit ``Currency: XXX`` line, the most frequent
     ISO code written next to an amount or in brackets after a money word
-    (``Amount (CAD)``), then the most frequent currency symbol. A code named in
+    (``Amount (CAD)``) or between such a word and its amount (``Total NOK 51 000,63``),
+    then the most frequent currency symbol. A code named in
     words (``all amounts in CAD``) or standing alone in a column is used when
     there is no symbol or when the symbol can stand for it (``$`` and CAD). A
     code inside ordinary text (``CAD drafting``, ``RON SMITH``) is ignored. A

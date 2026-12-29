@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "SH/26-27/118",
+  "invoice_date": "2026-12-19",
+  "due_date": null,
+  "vendor": "Sahyadri Agro Implements Pvt. Ltd.",
+  "customer": "Deccan Electricals Pvt. Ltd.",
+  "currency": "INR",
+  "subtotal": 205382.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 24645.84,
+  "rounding": -0.84,
+  "total": 230027.0,
+  "line_items": [
+    {
+      "description": "Rotavator blade set, 42 pc",
+      "quantity": 25,
+      "unit_price": 4860.0,
+      "amount": 121500.0
+    },
+    {
+      "description": "Seed drill tyne assembly",
+      "quantity": 60,
+      "unit_price": 1235.5,
+      "amount": 74130.0
+    },
+    {
+      "description": "Gearbox oil seal",
+      "quantity": 200,
+      "unit_price": 48.76,
+      "amount": 9752.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 6,
+      "amount": 12322.92
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 6,
+      "amount": 12322.92
+    }
+  ]
+}

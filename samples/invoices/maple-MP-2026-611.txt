@@ -1,0 +1,19 @@
+Maple Ridge Timber Frames Ltd.
+2250 Example Sawmill Road, Maple Ridge BC V0X 0X0
+GST/HST No: 000000000 RT0001
+
+Invoice No: MP-2026-611
+Invoice Date: Dec 8, 2026
+Due Date: Jan 7, 2027
+Sold To: Outback Solar Pumps Pty Ltd
+
+Description                        Qty    Unit Price    Amount (CAD)
+Douglas fir post, 8x8, 10 ft        14        186.00        2,604.00
+Glulam beam, 5x12, 20 ft             4        742.50        2,970.00
+Timber screws, 10 in (box)           6         89.90          539.40
+
+Subtotal                                                    6,113.40
+Shipping                                                      450.00
+GST 5%                                                        328.17
+PST 7%                                                        459.44
+Total                                                       7,351.01

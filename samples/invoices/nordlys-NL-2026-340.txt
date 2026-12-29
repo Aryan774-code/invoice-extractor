@@ -1,0 +1,21 @@
+Nordlys Fiskeutstyr AS
+Eksempelveien 14, 9000 Tromso
+Org. no. 000 000 000 MVA
+
+INVOICE
+
+Invoice number:  NL-2026-340
+Invoice date:    18.12.2026
+Due date:        17.01.2027
+Customer:        Fernhill Garden Services
+
+Description                      Qty     Unit price         Amount
+Longline reel, hydraulic           2      12 500,00      25 000,00
+Float rope 12 mm (coil 220 m)     15         890,00      13 350,00
+Service visit                      1       2 450,50       2 450,50
+
+Net amount                                               40 800,50
+VAT 25 %                                                 10 200,13
+Total NOK                                                51 000,63
+
+Payment to account 0000 00 00000. Please quote the invoice number.

@@ -1,0 +1,15 @@
+Kitayama Print Works Co., Ltd.
+5-1-8 Example-dori, Nakagyo-ku, Kyoto
+
+INVOICE
+
+Invoice No: KP-26-0388
+Date: December 17, 2026
+Bill To: Sakura Kitchenware K.K.
+
+Description                      Qty    Unit Price       Amount
+Product catalogue, A4, 24 pp     500          ¥264     ¥132,000
+Gift box sleeve, 2 colours     1,200           ¥55      ¥66,000
+
+Total (tax included)                                  ¥198,000
+(Consumption tax 10%                                   ¥18,000)

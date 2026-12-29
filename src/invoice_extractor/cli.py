@@ -14,6 +14,7 @@ from invoice_extractor.models import Invoice
 from invoice_extractor.reader import (
     DEFAULT_MAX_BYTES,
     PDF_SUFFIXES,
+    TEXT_SUFFIXES,
     PdfSupportMissing,
     UnreadableFile,
     UnsupportedFile,
@@ -105,6 +106,13 @@ def _is_input(out: Path, path: Path) -> bool:
     return out.exists() and any(out.samefile(file) for file in collect_files(path) if file.exists())
 
 
+def _lands_among_inputs(out: Path, path: Path) -> bool:
+    """Whether a new file ``out`` would be picked up as an invoice the next time ``path`` is processed."""
+    if not path.is_dir() or out.exists() or out.suffix.lower() not in TEXT_SUFFIXES | PDF_SUFFIXES:
+        return False
+    return out.parent.resolve() == path.resolve()
+
+
 def _fail(message: object) -> int:
     print(f"invoice-extract: error: {message}", file=sys.stderr)
     return 2
@@ -123,6 +131,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.out is not None and _is_input(args.out, args.path):
             return _fail(f"--out {args.out} is one of the input files and would be overwritten")
+        if args.out is not None and _lands_among_inputs(args.out, args.path):
+            return _fail(
+                f"--out {args.out} is inside the input folder and would be read as an invoice by the next run; "
+                "write it somewhere else or give it another suffix"
+            )
         invoices, skipped = process_path(args.path, dayfirst=args.dayfirst, max_bytes=args.max_bytes)
     except OSError as exc:
         return _fail(exc)

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "CL-7719",
+  "invoice_date": "2026-12-15",
+  "due_date": "2027-01-14",
+  "vendor": "Cedarline Cabinetry LLC",
+  "customer": "Harborview Marine Electric, Inc.",
+  "currency": "USD",
+  "subtotal": 2463.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 166.25,
+  "rounding": null,
+  "total": 2629.25,
+  "line_items": [
+    {
+      "description": "Base cabinet, 36 in, maple",
+      "quantity": 3,
+      "unit_price": 412.0,
+      "amount": 1236.0
+    },
+    {
+      "description": "Wall cabinet, 30 in, maple",
+      "quantity": 2,
+      "unit_price": 288.5,
+      "amount": 577.0
+    },
+    {
+      "description": "Countertop template and install",
+      "quantity": 1,
+      "unit_price": 650.0,
+      "amount": 650.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 6.75,
+      "amount": 166.25
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "PC-10432",
+  "invoice_date": "2026-12-21",
+  "due_date": "2027-01-20",
+  "vendor": "Pinecrest Outdoor Supply Co.",
+  "customer": "Larkspur Field Research LLC",
+  "currency": "USD",
+  "subtotal": 4179.0,
+  "discount": 417.9,
+  "shipping": 85.0,
+  "tax": 272.68,
+  "rounding": null,
+  "total": 4118.78,
+  "line_items": [
+    {
+      "description": "4-season tent, 3 person",
+      "quantity": 6,
+      "unit_price": 349.0,
+      "amount": 2094.0
+    },
+    {
+      "description": "Sleeping bag, -10 F rated",
+      "quantity": 12,
+      "unit_price": 129.5,
+      "amount": 1554.0
+    },
+    {
+      "description": "Trekking poles (pair)",
+      "quantity": 12,
+      "unit_price": 44.25,
+      "amount": 531.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 7.25,
+      "amount": 272.68
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "SK-1218",
+  "invoice_date": "2026-12-18",
+  "due_date": "2027-01-31",
+  "vendor": "Sakura Kitchenware K.K.",
+  "customer": "Hanbit Display Parts Co., Ltd.",
+  "currency": "JPY",
+  "subtotal": 126600,
+  "discount": null,
+  "shipping": null,
+  "tax": 11940,
+  "rounding": null,
+  "total": 138540,
+  "line_items": [
+    {
+      "description": "Cast iron teapot, 0.9 L",
+      "quantity": 12,
+      "unit_price": 4800,
+      "amount": 57600
+    },
+    {
+      "description": "Bamboo steamer set",
+      "quantity": 20,
+      "unit_price": 1650,
+      "amount": 33000
+    },
+    {
+      "description": "Matcha powder 100 g (food)",
+      "quantity": 30,
+      "unit_price": 1200,
+      "amount": 36000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Tax",
+      "rate_percent": 10,
+      "amount": 9060
+    },
+    {
+      "label": "Tax",
+      "rate_percent": 8,
+      "amount": 2880
+    }
+  ]
+}

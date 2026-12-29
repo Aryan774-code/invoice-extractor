@@ -1,0 +1,42 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "CM-3001",
+  "invoice_date": "2026-12-23",
+  "due_date": null,
+  "vendor": "Coppermine Tool & Die, Inc.",
+  "customer": "Redwood Restaurant Equipment Co.",
+  "currency": "USD",
+  "subtotal": -286.0,
+  "discount": null,
+  "shipping": null,
+  "tax": -17.16,
+  "rounding": null,
+  "total": -303.16,
+  "line_items": [
+    {
+      "description": "Returned: hinge bracket, die-cast",
+      "quantity": 50,
+      "unit_price": 4.8,
+      "amount": -240.0
+    },
+    {
+      "description": "Price adjustment, burner knobs",
+      "quantity": 200,
+      "unit_price": 0.35,
+      "amount": -70.0
+    },
+    {
+      "description": "Restocking fee",
+      "quantity": 1,
+      "unit_price": 24.0,
+      "amount": 24.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 6,
+      "amount": -17.16
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "RW-2026-5561",
+  "invoice_date": "2026-12-14",
+  "due_date": "2027-01-13",
+  "vendor": "Rheinwerk Antriebstechnik GmbH",
+  "customer": "Helvetia Praezisionsteile AG",
+  "currency": "EUR",
+  "subtotal": 3416.4,
+  "discount": null,
+  "shipping": 48.0,
+  "tax": 658.24,
+  "rounding": null,
+  "total": 4122.64,
+  "line_items": [
+    {
+      "description": "Gear motor 0,75 kW",
+      "quantity": 6,
+      "unit_price": 318.4,
+      "amount": 1910.4
+    },
+    {
+      "description": "Frequency inverter",
+      "quantity": 6,
+      "unit_price": 204.0,
+      "amount": 1224.0
+    },
+    {
+      "description": "Motor cable 4x1,5 (m)",
+      "quantity": 120,
+      "unit_price": 2.35,
+      "amount": 282.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 19,
+      "amount": 658.24
+    }
+  ]
+}

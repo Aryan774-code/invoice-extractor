@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "OB-3310",
+  "invoice_date": "2026-12-10",
+  "due_date": "2026-12-24",
+  "vendor": "Outback Solar Pumps Pty Ltd",
+  "customer": "Fernhill Garden Services",
+  "currency": "AUD",
+  "subtotal": 7856.0,
+  "discount": 356.0,
+  "shipping": 180.0,
+  "tax": 768.0,
+  "rounding": null,
+  "total": 8448.0,
+  "line_items": [
+    {
+      "description": "Solar bore pump kit, 750 W",
+      "quantity": 2,
+      "unit_price": 2890.0,
+      "amount": 5780.0
+    },
+    {
+      "description": "Panel, 330 W mono",
+      "quantity": 8,
+      "unit_price": 245.0,
+      "amount": 1960.0
+    },
+    {
+      "description": "MC4 connector pair",
+      "quantity": 16,
+      "unit_price": 7.25,
+      "amount": 116.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 10,
+      "amount": 768.0
+    }
+  ]
+}

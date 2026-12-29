@@ -1,0 +1,17 @@
+Wrenfield Scaffolding Ltd
+Yard 2, Example Trading Estate, Wrenfield WR0 0AA
+VAT Registration: GB 000 0000 00
+
+Invoice: WS-30418
+Date: 15th December 2026
+Payment due: 14th January 2027
+Client: Thornbury Stationers Ltd
+
+Description                           Weeks    Rate/week       Amount
+Tower scaffold hire, 6 m                  4      £185.00      £740.00
+Erect and dismantle                       1      £320.00      £320.00
+Debris netting                            4       £22.50       £90.00
+
+Net total                                                   £1,150.00
+VAT at 20%                                                    £230.00
+Invoice total                                               £1,380.00

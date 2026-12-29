@@ -1,0 +1,36 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "TB-CN-0420",
+  "invoice_date": "2026-12-20",
+  "due_date": null,
+  "vendor": "Thornbury Stationers Ltd",
+  "customer": "Marlow & Finch Design Studio",
+  "currency": "GBP",
+  "subtotal": 125.5,
+  "discount": null,
+  "shipping": null,
+  "tax": 25.1,
+  "rounding": null,
+  "total": 150.6,
+  "line_items": [
+    {
+      "description": "A4 copier paper, 80 gsm (box)",
+      "quantity": 4,
+      "unit_price": 22.4,
+      "amount": 89.6
+    },
+    {
+      "description": "Lever arch files (pack of 10)",
+      "quantity": 2,
+      "unit_price": 17.95,
+      "amount": 35.9
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 25.1
+    }
+  ]
+}

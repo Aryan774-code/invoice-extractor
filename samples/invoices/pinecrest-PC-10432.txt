@@ -1,0 +1,25 @@
+Pinecrest Outdoor Supply Co.
+4100 Example Canyon Road, Boulder Ridge, CO 80000
+Phone (555) 010-0142
+
+INVOICE #PC-10432
+Date: 12/21/2026
+Due: 01/20/2027
+P.O. Number: 77-1204
+
+Bill To:                          Ship To:
+Larkspur Field Research LLC       Larkspur Field Research LLC
+9 Example Mesa Drive              Dock 2, 9 Example Mesa Drive
+
+Item                              Qty    Unit Price        Amount
+4-season tent, 3 person             6       $349.00     $2,094.00
+Sleeping bag, -10 F rated          12       $129.50     $1,554.00
+Trekking poles (pair)              12        $44.25       $531.00
+
+Subtotal                                                $4,179.00
+Discount (10% trade)                                     -$417.90
+Shipping                                                   $85.00
+Sales Tax (7.25%)                                         $272.68
+Total                                                   $4,118.78
+
+Thank you for your business!

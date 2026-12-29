@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "MP-2026-611",
+  "invoice_date": "2026-12-08",
+  "due_date": "2027-01-07",
+  "vendor": "Maple Ridge Timber Frames Ltd.",
+  "customer": "Outback Solar Pumps Pty Ltd",
+  "currency": "CAD",
+  "subtotal": 6113.4,
+  "discount": null,
+  "shipping": 450.0,
+  "tax": 787.61,
+  "rounding": null,
+  "total": 7351.01,
+  "line_items": [
+    {
+      "description": "Douglas fir post, 8x8, 10 ft",
+      "quantity": 14,
+      "unit_price": 186.0,
+      "amount": 2604.0
+    },
+    {
+      "description": "Glulam beam, 5x12, 20 ft",
+      "quantity": 4,
+      "unit_price": 742.5,
+      "amount": 2970.0
+    },
+    {
+      "description": "Timber screws, 10 in (box)",
+      "quantity": 6,
+      "unit_price": 89.9,
+      "amount": 539.4
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 5,
+      "amount": 328.17
+    },
+    {
+      "label": "PST",
+      "rate_percent": 7,
+      "amount": 459.44
+    }
+  ]
+}

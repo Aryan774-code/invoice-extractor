@@ -1,0 +1,19 @@
+Sakura Kitchenware K.K.
+3-9-2 Example-machi, Naniwa-ku, Osaka
+
+INVOICE
+
+Invoice No.: SK-1218
+Issue date: 2026/12/18
+Payment due: 2027/01/31
+Customer: Hanbit Display Parts Co., Ltd.
+
+Item                            Qty    Unit Price       Amount
+Cast iron teapot, 0.9 L          12         4,800       57,600
+Bamboo steamer set               20         1,650       33,000
+Matcha powder 100 g (food)       30         1,200       36,000
+
+Subtotal                                           126,600 JPY
+Tax 10% on 90,600                                    9,060 JPY
+Tax 8% on 36,000                                     2,880 JPY
+Total                                              138,540 JPY

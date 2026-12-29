@@ -1,0 +1,25 @@
+Larkspur Field Research LLC
+9 Example Mesa Drive, Boulder Ridge, CO 80000
+billing@larkspur.example.com
+
+INVOICE
+
+Invoice No.     LS-5510
+Date            Dec 22, 2026
+Payment due     Jan 21, 2027
+Your PO         4400017
+
+Bill To
+Pinecrest Outdoor Supply Co.
+Attn: Accounts Payable
+
+Service                                   Hours      Rate       Amount
+Gear durability study, field work          42.0    110.00     4,620.00
+Lab abrasion testing                       12.5    140.00     1,750.00
+Report writing and
+  presentation                              8.0    110.00       880.00
+Travel expenses (at cost)                                       613.27
+
+Total                                                       $7,863.27
+Payment received                                            $2,000.00
+Balance Due                                                 $5,863.27

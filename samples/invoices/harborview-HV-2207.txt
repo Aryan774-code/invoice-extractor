@@ -1,0 +1,20 @@
+HARBORVIEW MARINE ELECTRIC, INC.
+Pier 14, Example Wharf, Port Aldren, WA 98000
+
+Invoice Number:   HV-2207
+Invoice Date:     December 19, 2026
+Terms:            Net 30
+Due Date:         January 18, 2027
+
+Customer:  Tidewater Logistics Inc.
+Job:       Reefer plug rewiring, berth 3
+
+Description                           Qty      Rate      Amount
+Marine electrician, journeyman       16.5     95.00    1,567.50
+Reefer receptacle, 480V 32A             8    212.00    1,696.00
+Conduit and fittings (lot)              1    384.40      384.40
+
+Subtotal                                               3,647.90
+State Tax (6.5%)                                         237.11
+County Tax (1.5%)                                         54.72
+Amount Due                                         USD 3,939.73

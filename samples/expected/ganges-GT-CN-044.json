@@ -1,0 +1,41 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "GT/CN/044",
+  "invoice_date": "2026-12-23",
+  "due_date": null,
+  "vendor": "Ganges Textile Mills Ltd.",
+  "customer": "Malabar Spice Exports",
+  "currency": "INR",
+  "subtotal": -56000.0,
+  "discount": null,
+  "shipping": null,
+  "tax": -2800.0,
+  "rounding": null,
+  "total": -58800.0,
+  "line_items": [
+    {
+      "description": "Cotton sheeting, 60 in (metres)",
+      "quantity": -350,
+      "unit_price": 142.0,
+      "amount": -49700.0
+    },
+    {
+      "description": "Dyeing charges",
+      "quantity": -1,
+      "unit_price": 6300.0,
+      "amount": -6300.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 2.5,
+      "amount": -1400.0
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 2.5,
+      "amount": -1400.0
+    }
+  ]
+}

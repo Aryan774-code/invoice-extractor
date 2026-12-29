@@ -1,0 +1,17 @@
+Kestrel Cloud Hosting GmbH
+Musterstrasse 12, 10115 Berlin
+VAT No: DE000000000
+
+CREDIT NOTE KC-CN-2026-009
+
+Date: 22.12.2026
+Reference: invoice KC-2026-118 of 03.12.2026
+Customer: Example Corp
+
+Item                              Qty    Unit Price       Total
+Support hours (not used)         -1,5         96,00     -144,00
+Object storage (per TB)            -2         21,50      -43,00
+
+Net amount                                              -187,00
+VAT 19%                                                  -35,53
+Total                                                 € -222,53

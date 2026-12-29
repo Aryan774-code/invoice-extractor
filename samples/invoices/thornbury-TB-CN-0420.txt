@@ -1,0 +1,21 @@
+Thornbury Stationers Ltd
+18 Example Lane, Thornbury BS00 0AA
+VAT Reg No: GB 000 0000 00
+
+CREDIT NOTE
+
+Credit Note Number: TB-CN-0420
+Credit Note Date: 20 December 2026
+Invoice Number: TB-9917
+
+Customer: Marlow & Finch Design Studio
+
+Reason for credit: damaged in transit
+
+Description                        Qty   Unit Price     Amount
+A4 copier paper, 80 gsm (box)        4        22.40      89.60
+Lever arch files (pack of 10)        2        17.95      35.90
+
+Net                                                     125.50
+VAT 20%                                                  25.10
+Total credit                                          £ 150.60

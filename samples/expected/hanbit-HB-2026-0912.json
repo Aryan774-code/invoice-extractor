@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HB-2026-0912",
+  "invoice_date": "2026-12-12",
+  "due_date": "2027-01-11",
+  "vendor": "Hanbit Display Parts Co., Ltd.",
+  "customer": "Hoshizora Trading Co., Ltd.",
+  "currency": "KRW",
+  "subtotal": 1083000,
+  "discount": null,
+  "shipping": null,
+  "tax": 108300,
+  "rounding": null,
+  "total": 1191300,
+  "line_items": [
+    {
+      "description": "LCD driver board, 15.6 in",
+      "quantity": 40,
+      "unit_price": 18500,
+      "amount": 740000
+    },
+    {
+      "description": "Backlight inverter",
+      "quantity": 40,
+      "unit_price": 6200,
+      "amount": 248000
+    },
+    {
+      "description": "Ribbon cable, 30 pin",
+      "quantity": 100,
+      "unit_price": 950,
+      "amount": 95000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 10,
+      "amount": 108300
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "AZ-0771",
+  "invoice_date": "2026-12-09",
+  "due_date": "2027-01-08",
+  "vendor": "Azulejo Ceramica Lda.",
+  "customer": "Lumiere Atelier SARL",
+  "currency": "EUR",
+  "subtotal": 1664.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 346.0,
+  "rounding": null,
+  "total": 2010.0,
+  "line_items": [
+    {
+      "description": "Hand-painted tiles 15x15 (box)",
+      "quantity": 40,
+      "unit_price": 32.5,
+      "amount": 1300.0
+    },
+    {
+      "description": "Tile adhesive 25 kg",
+      "quantity": 10,
+      "unit_price": 14.8,
+      "amount": 148.0
+    },
+    {
+      "description": "Design handbook (printed)",
+      "quantity": 12,
+      "unit_price": 18.0,
+      "amount": 216.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 23,
+      "amount": 333.04
+    },
+    {
+      "label": "VAT",
+      "rate_percent": 6,
+      "amount": 12.96
+    }
+  ]
+}

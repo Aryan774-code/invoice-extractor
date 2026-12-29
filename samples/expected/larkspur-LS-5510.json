@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "LS-5510",
+  "invoice_date": "2026-12-22",
+  "due_date": "2027-01-21",
+  "vendor": "Larkspur Field Research LLC",
+  "customer": "Pinecrest Outdoor Supply Co.",
+  "currency": "USD",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 7863.27,
+  "line_items": [
+    {
+      "description": "Gear durability study, field work",
+      "quantity": 42,
+      "unit_price": 110.0,
+      "amount": 4620.0
+    },
+    {
+      "description": "Lab abrasion testing",
+      "quantity": 12.5,
+      "unit_price": 140.0,
+      "amount": 1750.0
+    },
+    {
+      "description": "Report writing and presentation",
+      "quantity": 8,
+      "unit_price": 110.0,
+      "amount": 880.0
+    },
+    {
+      "description": "Travel expenses (at cost)",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 613.27
+    }
+  ],
+  "taxes": []
+}

@@ -1,0 +1,54 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HE-7781",
+  "invoice_date": "2026-12-17",
+  "due_date": "2027-01-16",
+  "vendor": "Helvetia Praezisionsteile AG",
+  "customer": "Vistula Bearings Sp. z o.o.",
+  "currency": "CHF",
+  "subtotal": 9076.24,
+  "discount": null,
+  "shipping": null,
+  "tax": 735.18,
+  "rounding": -0.02,
+  "total": 9811.4,
+  "line_items": [
+    {
+      "description": "Turned shaft, 42CrMo4, d=30",
+      "quantity": 250,
+      "unit_price": 18.45,
+      "amount": 4612.5
+    },
+    {
+      "description": "Flange plate, anodised",
+      "quantity": 120,
+      "unit_price": 27.3,
+      "amount": 3276.0
+    },
+    {
+      "description": "Tooling set-up",
+      "quantity": 1,
+      "unit_price": 640.0,
+      "amount": 640.0
+    },
+    {
+      "description": "Surface inspection report",
+      "quantity": 3,
+      "unit_price": 85.0,
+      "amount": 255.0
+    },
+    {
+      "description": "Export packing, seaworthy",
+      "quantity": 2,
+      "unit_price": 146.37,
+      "amount": 292.74
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 8.1,
+      "amount": 735.18
+    }
+  ]
+}

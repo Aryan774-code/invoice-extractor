@@ -1,0 +1,25 @@
+Kauri Coast Joinery Ltd
+41 Example Wharf Road, Dargaville 0310
+GST No: 000-000-000
+
+TAX INVOICE
+
+Invoice Number: KJ-2291
+Invoice Date: 11 December 2026
+Due Date: 20 January 2027
+Customer: Outback Solar Pumps Pty Ltd
+
+Description                         Qty   Unit Price      Amount
+Rimu bench top, 2400 x 600            2     1,280.00    2,560.00
+Drawer fronts, set of 4               3       315.00      945.00
+                                                     Page 1 of 2
+
+Kauri Coast Joinery Ltd - Tax Invoice KJ-2291 (continued)
+Description                         Qty   Unit Price      Amount
+Soft-close hinge                     24         9.75      234.00
+Site measure                          1       180.00      180.00
+
+Subtotal                                                3,919.00
+Delivery                                                  150.00
+GST 15%                                                   610.35
+Total NZD                                               4,679.35

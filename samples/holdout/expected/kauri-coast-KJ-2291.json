@@ -1,0 +1,48 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "KJ-2291",
+  "invoice_date": "2026-12-11",
+  "due_date": "2027-01-20",
+  "vendor": "Kauri Coast Joinery Ltd",
+  "customer": "Outback Solar Pumps Pty Ltd",
+  "currency": "NZD",
+  "subtotal": 3919.0,
+  "discount": null,
+  "shipping": 150.0,
+  "tax": 610.35,
+  "rounding": null,
+  "total": 4679.35,
+  "line_items": [
+    {
+      "description": "Rimu bench top, 2400 x 600",
+      "quantity": 2,
+      "unit_price": 1280.0,
+      "amount": 2560.0
+    },
+    {
+      "description": "Drawer fronts, set of 4",
+      "quantity": 3,
+      "unit_price": 315.0,
+      "amount": 945.0
+    },
+    {
+      "description": "Soft-close hinge",
+      "quantity": 24,
+      "unit_price": 9.75,
+      "amount": 234.0
+    },
+    {
+      "description": "Site measure",
+      "quantity": 1,
+      "unit_price": 180.0,
+      "amount": 180.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 15,
+      "amount": 610.35
+    }
+  ]
+}

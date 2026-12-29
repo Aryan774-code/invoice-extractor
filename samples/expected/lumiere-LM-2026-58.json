@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "LM-2026-58",
+  "invoice_date": "2026-12-16",
+  "due_date": null,
+  "vendor": "Lumiere Atelier SARL",
+  "customer": "Azulejo Ceramica Lda.",
+  "currency": "EUR",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": 280.75,
+  "rounding": null,
+  "total": 1684.5,
+  "line_items": [
+    {
+      "description": "Pendant lamp, blown glass",
+      "quantity": 3,
+      "unit_price": 389.0,
+      "amount": 1167.0
+    },
+    {
+      "description": "Brass ceiling rose",
+      "quantity": 3,
+      "unit_price": 42.5,
+      "amount": 127.5
+    },
+    {
+      "description": "Workshop restoration (hours)",
+      "quantity": 6.5,
+      "unit_price": 60.0,
+      "amount": 390.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 280.75
+    }
+  ]
+}

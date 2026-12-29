@@ -1,0 +1,26 @@
+Sahyadri Agro Implements Pvt. Ltd.
+Gat No. 112, Example MIDC, Satara 415000
+GSTIN: 27AAAAA0000A1Z5
+
+TAX INVOICE
+
+Invoice No.    : SH/26-27/118
+Invoice Date   : 19-Dec-2026
+Place of Supply: Maharashtra
+
+Bill To:
+Deccan Electricals Pvt. Ltd.
+Plot 21, Example Industrial Area, Pune 411000
+
+Sl No  Description of Goods         HSN     Qty      Rate         Amount
+1      Rotavator blade set, 42 pc   8432     25   4,860.00    1,21,500.00
+2      Seed drill tyne assembly     8432     60   1,235.50      74,130.00
+3      Gearbox oil seal             4016    200      48.76       9,752.00
+
+Taxable Value                                               2,05,382.00
+Add: CGST @ 6%                                                12,322.92
+Add: SGST @ 6%                                                12,322.92
+Round off (-)                                                      0.84
+Grand Total                                             Rs. 2,30,027.00
+
+Amount in words: Rupees Two Lakh Thirty Thousand Twenty Seven only

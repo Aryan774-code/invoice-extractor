@@ -1,0 +1,21 @@
+Cedarline Cabinetry LLC
+310 Example Mill Road, Asheford, NC 28000
+
+INVOICE
+
+Invoice #        CL-7719
+Invoice Date     12/15/2026
+Due Date         01/14/2027
+
+Bill To:
+Harborview Marine Electric, Inc.
+Pier 14, Example Wharf
+
+QTY   DESCRIPTION                          UNIT PRICE      LINE TOTAL
+  3   Base cabinet, 36 in, maple              $412.00       $1,236.00
+  2   Wall cabinet, 30 in, maple              $288.50         $577.00
+  1   Countertop template and install         $650.00         $650.00
+
+SUBTOTAL                                                    $2,463.00
+SALES TAX 6.75%                                               $166.25
+TOTAL DUE                                                   $2,629.25

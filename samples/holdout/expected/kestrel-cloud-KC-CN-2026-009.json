@@ -1,0 +1,36 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "KC-CN-2026-009",
+  "invoice_date": "2026-12-22",
+  "due_date": null,
+  "vendor": "Kestrel Cloud Hosting GmbH",
+  "customer": "Example Corp",
+  "currency": "EUR",
+  "subtotal": -187.0,
+  "discount": null,
+  "shipping": null,
+  "tax": -35.53,
+  "rounding": null,
+  "total": -222.53,
+  "line_items": [
+    {
+      "description": "Support hours (not used)",
+      "quantity": -1.5,
+      "unit_price": 96.0,
+      "amount": -144.0
+    },
+    {
+      "description": "Object storage (per TB)",
+      "quantity": -2,
+      "unit_price": 21.5,
+      "amount": -43.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 19,
+      "amount": -35.53
+    }
+  ]
+}

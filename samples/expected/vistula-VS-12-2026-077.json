@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "VS/12/2026/077",
+  "invoice_date": "2026-12-11",
+  "due_date": "2026-12-25",
+  "vendor": "Vistula Bearings Sp. z o.o.",
+  "customer": "Kestrel Cloud Hosting GmbH",
+  "currency": "PLN",
+  "subtotal": 6263.6,
+  "discount": null,
+  "shipping": null,
+  "tax": 1440.63,
+  "rounding": null,
+  "total": 7704.23,
+  "line_items": [
+    {
+      "description": "Ball bearing 6204-2RS",
+      "quantity": 500,
+      "unit_price": 6.4,
+      "amount": 3200.0
+    },
+    {
+      "description": "Tapered roller bearing 30205",
+      "quantity": 120,
+      "unit_price": 21.75,
+      "amount": 2610.0
+    },
+    {
+      "description": "Bearing grease, 400 g",
+      "quantity": 24,
+      "unit_price": 18.9,
+      "amount": 453.6
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 23,
+      "amount": 1440.63
+    }
+  ]
+}

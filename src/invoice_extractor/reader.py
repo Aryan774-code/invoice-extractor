@@ -61,7 +61,7 @@ def read_pdf(path: Path) -> str:
         import pdfplumber
     except ImportError as exc:
         raise PdfSupportMissing(
-            'PDF support needs pdfplumber; run: pip install "invoice-extractor[pdf]"'
+            "PDF support needs pdfplumber; run: pip install pdfplumber"
         ) from exc
     try:
         with pdfplumber.open(str(path)) as pdf:

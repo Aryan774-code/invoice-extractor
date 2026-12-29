@@ -1,0 +1,17 @@
+Mekong Delta Packaging JSC
+Lot B7, Example Industrial Zone, Can Tho
+
+INVOICE
+
+Invoice No: MK-7702
+Date: 15/12/2026
+Customer: Konkan Fresh Foods LLP
+
+Description                       Qty    Unit price          Amount
+Corrugated carton, 5-ply        2.000        12.500      25.000.000
+Kraft paper tape, 48 mm           300        18.000       5.400.000
+Pallet wrap film, 500 m            60       145.000       8.700.000
+
+Subtotal                                              39.100.000 ₫
+VAT 8%                                                 3.128.000 ₫
+Total                                                 42.228.000 ₫

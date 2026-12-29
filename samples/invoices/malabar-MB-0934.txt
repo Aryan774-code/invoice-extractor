@@ -1,0 +1,19 @@
+Malabar Spice Exports
+Door 7/114, Example Bazaar Road, Kozhikode 673000
+GSTIN: 32AAAAA0000A1Z5
+
+TAX INVOICE
+
+Invoice No: MB-0934
+Invoice Date: 22/12/2026
+Due Date: 21/01/2027
+Customer: Sahyadri Agro Implements Pvt. Ltd.
+
+Description              HSN     Qty   Unit Price   Discount       Amount
+Black pepper, 500 g      0904     80      ₹412.00   ₹1,648.00   ₹31,312.00
+Cardamom, 250 g          0908     40      ₹965.00       ₹0.00   ₹38,600.00
+Dry ginger, 1 kg         0910     25      ₹310.00     ₹387.50    ₹7,362.50
+
+Subtotal                                                       ₹77,274.50
+IGST @ 5%                                                       ₹3,863.73
+Total                                                          ₹81,138.23

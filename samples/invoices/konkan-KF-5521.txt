@@ -1,0 +1,23 @@
+Konkan Fresh Foods LLP
+Shop 5, Example Market Yard, Ratnagiri 415600
+GSTIN: 27AAAAA0000A1Z5      FSSAI: 00000000000000
+
+TAX INVOICE
+
+Invoice No: KF-5521
+Dated: 20-Dec-2026
+Buyer: Saltbush Cafe Supplies Pty Ltd
+
+Particulars                    Qty       Rate     GST %       Amount
+Alphonso mango pulp, 850 g     120     185.00        12    22,200.00
+Cashew kernels W320, 1 kg       30     940.00         5    28,200.00
+Kokum syrup, 750 ml             48     132.50        12     6,360.00
+
+Sub Total                                                  56,760.00
+CGST 6%                                                     1,713.60
+SGST 6%                                                     1,713.60
+CGST 2.5%                                                     705.00
+SGST 2.5%                                                     705.00
+Total Tax                                                   4,837.20
+Rounding off                                                   -0.20
+Invoice Total                                          INR 61,597.00

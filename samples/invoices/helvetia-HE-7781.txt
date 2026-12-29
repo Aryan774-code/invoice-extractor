@@ -1,0 +1,27 @@
+Helvetia Praezisionsteile AG
+Musterstrasse 9, 6000 Luzern
+VAT: CHE-000.000.000 MWST
+
+Invoice No.: HE-7781
+Invoice date: 17.12.2026
+Payment due: 16.01.2027
+Client: Vistula Bearings Sp. z o.o.
+Currency: CHF
+
+Pos  Description                      Qty   Unit price       Amount
+1    Turned shaft, 42CrMo4, d=30       250        18.45     4'612.50
+2    Flange plate, anodised            120        27.30     3'276.00
+3    Tooling set-up                      1       640.00       640.00
+
+Carried forward                                             8'528.50
+Page 1 of 2
+Helvetia Praezisionsteile AG                Invoice HE-7781
+Pos  Description                      Qty   Unit price       Amount
+4    Surface inspection report           3        85.00       255.00
+5    Export packing, seaworthy           2       146.37       292.74
+
+Subtotal                                                    9'076.24
+VAT 8.1%                                                      735.18
+Rounding                                                       -0.02
+Total CHF                                                   9'811.40
+Page 2 of 2

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "MB-0934",
+  "invoice_date": "2026-12-22",
+  "due_date": "2027-01-21",
+  "vendor": "Malabar Spice Exports",
+  "customer": "Sahyadri Agro Implements Pvt. Ltd.",
+  "currency": "INR",
+  "subtotal": 77274.5,
+  "discount": null,
+  "shipping": null,
+  "tax": 3863.73,
+  "rounding": null,
+  "total": 81138.23,
+  "line_items": [
+    {
+      "description": "Black pepper, 500 g",
+      "quantity": 80,
+      "unit_price": 412.0,
+      "amount": 31312.0
+    },
+    {
+      "description": "Cardamom, 250 g",
+      "quantity": 40,
+      "unit_price": 965.0,
+      "amount": 38600.0
+    },
+    {
+      "description": "Dry ginger, 1 kg",
+      "quantity": 25,
+      "unit_price": 310.0,
+      "amount": 7362.5
+    }
+  ],
+  "taxes": [
+    {
+      "label": "IGST",
+      "rate_percent": 5,
+      "amount": 3863.73
+    }
+  ]
+}

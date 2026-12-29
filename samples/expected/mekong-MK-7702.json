@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "MK-7702",
+  "invoice_date": "2026-12-15",
+  "due_date": null,
+  "vendor": "Mekong Delta Packaging JSC",
+  "customer": "Konkan Fresh Foods LLP",
+  "currency": "VND",
+  "subtotal": 39100000,
+  "discount": null,
+  "shipping": null,
+  "tax": 3128000,
+  "rounding": null,
+  "total": 42228000,
+  "line_items": [
+    {
+      "description": "Corrugated carton, 5-ply",
+      "quantity": 2000,
+      "unit_price": 12500,
+      "amount": 25000000
+    },
+    {
+      "description": "Kraft paper tape, 48 mm",
+      "quantity": 300,
+      "unit_price": 18000,
+      "amount": 5400000
+    },
+    {
+      "description": "Pallet wrap film, 500 m",
+      "quantity": 60,
+      "unit_price": 145000,
+      "amount": 8700000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 8,
+      "amount": 3128000
+    }
+  ]
+}

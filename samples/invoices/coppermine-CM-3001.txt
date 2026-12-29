@@ -1,0 +1,18 @@
+Coppermine Tool & Die, Inc.
+77 Example Smelter Road, Butte Hollow, MT 59000
+
+CREDIT MEMO
+
+Credit Memo #:      CM-3001
+Date:               12/23/2026
+Applies to Invoice: CT-20991
+Customer:           Redwood Restaurant Equipment Co.
+
+Description                              Qty   Unit Price       Amount
+Returned: hinge bracket, die-cast         50        $4.80    ($240.00)
+Price adjustment, burner knobs           200        $0.35     ($70.00)
+Restocking fee                             1       $24.00       $24.00
+
+Subtotal                                                     ($286.00)
+Sales Tax (6%)                                                ($17.16)
+Total Credit                                                 ($303.16)

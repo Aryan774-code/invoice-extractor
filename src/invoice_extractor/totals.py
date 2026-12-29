@@ -22,7 +22,7 @@ _NET_TERMS = r"(?!\s+(?:\d+\s*days?\b|(?:7|10|14|15|20|21|28|30|45|60|75|90|120)
 _SUBTOTAL = re.compile(rf"^\s*(?:sub[\s-]?total|net{_NET_TERMS}(?: amount| total)?)\b", re.IGNORECASE)
 
 _TAX_NAME = (
-    r"(?:(?:sales|state|city|county|local|service|central|integrated|value added)\s+)?(?:tax|vat|gst)"
+    r"(?:(?:sales|state|city|county|local|service|central|integrated|value added|consumption)\s+)?(?:tax|vat|gst)"
     r"|[csi]gst|utgst|hst|pst|qst|cess"
 )
 #: What follows "Tax"/"VAT" on lines that do not state a tax amount: registration
@@ -38,7 +38,8 @@ _NOT_A_TAX = (
 _INCLUDED = r"(?:incl(?:\.|udes|uding|uded|usive(?:\s+of)?)?|of\s+which|thereof|contains)"
 _TAX = re.compile(
     rf"^\s*(?:(?:add|plus)\s*:?\s+|(?P<incl>{_INCLUDED})\s*:?\s+)?(?:\d+(?:[.,]\d+)?\s*%\s*)?"
-    rf"(?P<label>{_TAX_NAME}){_NOT_A_TAX}\b",
+    # "GST/HST" is one label, so that "GST/HST No: 123" is seen as a registration number.
+    rf"(?P<label>(?:{_TAX_NAME})(?:\s*/\s*(?:{_TAX_NAME}))*+){_NOT_A_TAX}\b",
     re.IGNORECASE,
 )
 #: "VAT included (20%)", "GST (incl.)", "Tax, already included": the same, after the name.
@@ -60,6 +61,9 @@ _ROUNDING = re.compile(
     r"(?=(?:\s*\((?:[+-]|add|less)\))?[\s:]*(?:(?-i:[A-Z]{3})\b|Rs\.?)?[^A-Za-z]*(?:(?-i:[A-Z]{3}))?\s*$)",
     re.IGNORECASE,
 )
+
+#: A round-off whose sign is written out: "Round off (-) 0.40", "Less: Round off 0.40".
+_ROUNDED_DOWN = re.compile(r"^\s*less\b|\(\s*(?:-|less)\s*\)", re.IGNORECASE)
 
 _NET_OF_TAX = (
     r"(?:excl\w*\.?|ex\.?|before|without|net\s+of)\s*(?:of\s+)?(?:sales\s+)?(?:tax(?:es)?|vat|gst)"
@@ -217,7 +221,9 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
                 name, invoice.discount = "discount", abs(amount)
         elif _ROUNDING.match(line):
             if invoice.rounding is None:
-                name, invoice.rounding = "rounding", amount
+                # The sign may stand in brackets or in a word, away from the number.
+                signed = -amount if amount > 0 and _ROUNDED_DOWN.search(line) else amount
+                name, invoice.rounding = "rounding", signed
         elif _TOTAL_BEFORE_TAX.match(line):
             if before_tax is None:
                 name, before_tax = "total before tax", amount

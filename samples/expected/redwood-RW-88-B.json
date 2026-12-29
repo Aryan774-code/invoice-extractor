@@ -1,0 +1,72 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "RW-88-B",
+  "invoice_date": "2026-12-14",
+  "due_date": "2027-01-13",
+  "vendor": "Redwood Restaurant Equipment Co.",
+  "customer": "Saltbush Cafe Supplies Pty Ltd",
+  "currency": "USD",
+  "subtotal": 11403.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 883.73,
+  "rounding": null,
+  "total": 12286.73,
+  "line_items": [
+    {
+      "description": "Six-burner range, gas",
+      "quantity": 1,
+      "unit_price": 3480.0,
+      "amount": 3480.0
+    },
+    {
+      "description": "Exhaust hood, 2.4 m",
+      "quantity": 1,
+      "unit_price": 1925.0,
+      "amount": 1925.0
+    },
+    {
+      "description": "Prep table, stainless, 1.8 m",
+      "quantity": 3,
+      "unit_price": 412.0,
+      "amount": 1236.0
+    },
+    {
+      "description": "Three-compartment sink",
+      "quantity": 1,
+      "unit_price": 890.0,
+      "amount": 890.0
+    },
+    {
+      "description": "Wire shelving unit",
+      "quantity": 6,
+      "unit_price": 74.5,
+      "amount": 447.0
+    },
+    {
+      "description": "Undercounter dishwasher",
+      "quantity": 1,
+      "unit_price": 2150.0,
+      "amount": 2150.0
+    },
+    {
+      "description": "Installation and gas hookup",
+      "quantity": 1,
+      "unit_price": 950.0,
+      "amount": 950.0
+    },
+    {
+      "description": "Freight, liftgate delivery",
+      "quantity": 1,
+      "unit_price": 325.0,
+      "amount": 325.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 7.75,
+      "amount": 883.73
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+Juniper & Slate Architects PLLC
+88 Example Quarry Street, Montclare, VT 05000
+
+Invoice No: JS-1042
+Date: 2026-12-19
+Terms: Net 15
+Due: 2027-01-03
+Client: Cedarline Cabinetry LLC
+
+Description                                             Amount
+Schematic design, showroom fit-out                   $6,400.00
+Structural review (sub-consultant)                   $1,150.00
+Reimbursable expenses - printing                        $86.40
+
+Subtotal                                             $7,636.40
+Less: courtesy discount                               ($400.00)
+Total                                                $7,236.40

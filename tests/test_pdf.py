@@ -65,7 +65,7 @@ def test_missing_pdfplumber_gives_a_clear_error(
     path = tmp_path / "invoice.pdf"
     path.write_bytes(build_pdf(PDF_LINES))
 
-    with pytest.raises(PdfSupportMissing, match=r"invoice-extractor\[pdf\]"):
+    with pytest.raises(PdfSupportMissing, match=r"run: pip install pdfplumber$"):
         read_pdf(path)
 
     invoices, skipped = process_path(path)

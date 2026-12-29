@@ -1,0 +1,18 @@
+Azulejo Ceramica Lda.
+Rua do Exemplo 45, 4000-000 Porto
+VAT No: PT000000000
+
+Invoice No: AZ-0771
+Date: 2026-12-09
+Due date: 2027-01-08
+Bill to: Lumiere Atelier SARL
+
+Description                        Qty   Unit price      VAT       Amount
+Hand-painted tiles 15x15 (box)      40        32,50      23%     1.300,00
+Tile adhesive 25 kg                 10        14,80      23%       148,00
+Design handbook (printed)           12        18,00       6%       216,00
+
+Subtotal                                                         1.664,00
+VAT 23% on 1.448,00                                                333,04
+VAT 6% on 216,00                                                    12,96
+Total                                                        EUR 2.010,00

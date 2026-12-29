@@ -1,0 +1,17 @@
+Lumiere Atelier SARL
+12 rue de l'Exemple, 69000 Lyon
+VAT: FR00000000000
+
+Invoice No: LM-2026-58
+Date: 16/12/2026
+Client: Azulejo Ceramica Lda.
+
+All prices include VAT.
+
+Description                           Qty   Unit price        Amount
+Pendant lamp, blown glass               3     389,00 €    1 167,00 €
+Brass ceiling rose                      3      42,50 €      127,50 €
+Workshop restoration (hours)          6,5      60,00 €      390,00 €
+
+Total (incl. VAT)                                         1 684,50 €
+of which VAT 20%                                            280,75 €
