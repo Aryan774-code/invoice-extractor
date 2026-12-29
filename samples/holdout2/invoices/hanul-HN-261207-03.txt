@@ -1,0 +1,18 @@
+Hanul Precision Tools Co., Ltd.
+120 Example-ro, Changwon, Gyeongnam 51400, Korea
+Business Reg. No: 000-00-00000
+
+COMMERCIAL INVOICE
+
+Invoice No: HN-261207-03
+Date: 2026-12-07
+Buyer: Saigon Harbour Machine Works JSC
+
+Description                     Qty     Unit Price        Amount
+Carbide end mill, 10 mm         200        ₩18,500    ₩3,700,000
+Drill chuck, keyless             40        ₩64,000    ₩2,560,000
+Tool holder BT40                 15       ₩142,000    ₩2,130,000
+
+Subtotal                                              ₩8,390,000
+VAT (10%)                                               ₩839,000
+Total                                                 ₩9,229,000

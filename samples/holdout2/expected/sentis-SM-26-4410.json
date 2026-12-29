@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "SM-26-4410",
+  "invoice_date": "2026-12-17",
+  "due_date": "2027-01-16",
+  "vendor": "Sentis Messtechnik AG",
+  "customer": "Rheinwerk Antriebstechnik GmbH",
+  "currency": "CHF",
+  "subtotal": 6210.0,
+  "discount": 621.0,
+  "shipping": 45.0,
+  "tax": 456.35,
+  "rounding": null,
+  "total": 6090.35,
+  "line_items": [
+    {
+      "description": "Pressure transmitter 0-16 bar",
+      "quantity": 12,
+      "unit_price": 412.0,
+      "amount": 4944.0
+    },
+    {
+      "description": "Calibration certificate",
+      "quantity": 12,
+      "unit_price": 68.0,
+      "amount": 816.0
+    },
+    {
+      "description": "Mounting kit, stainless",
+      "quantity": 12,
+      "unit_price": 37.5,
+      "amount": 450.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 8.1,
+      "amount": 456.35
+    }
+  ]
+}

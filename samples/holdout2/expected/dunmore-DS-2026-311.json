@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "DS-2026-311",
+  "invoice_date": "2026-12-16",
+  "due_date": "2027-01-15",
+  "vendor": "Dunmore & Slane Consulting Engineers",
+  "customer": "Corrib Water Services Ltd",
+  "currency": "EUR",
+  "subtotal": 4755.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 1093.65,
+  "rounding": null,
+  "total": 5848.65,
+  "line_items": [
+    {
+      "description": "Site survey",
+      "quantity": 16.0,
+      "unit_price": 95.0,
+      "amount": 1520.0
+    },
+    {
+      "description": "Hydraulic modelling",
+      "quantity": 22.5,
+      "unit_price": 110.0,
+      "amount": 2475.0
+    },
+    {
+      "description": "Report preparation",
+      "quantity": 8.0,
+      "unit_price": 95.0,
+      "amount": 760.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 23,
+      "amount": 1093.65
+    }
+  ]
+}

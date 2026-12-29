@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "CI-90455",
+  "invoice_date": "2026-12-14",
+  "due_date": "2026-12-28",
+  "vendor": "Coolabah Irrigation Supplies Pty Ltd",
+  "customer": "Wattle Creek Orchards Pty Ltd",
+  "currency": "AUD",
+  "subtotal": 3059.4,
+  "discount": null,
+  "shipping": null,
+  "tax": 305.94,
+  "rounding": null,
+  "total": 3365.34,
+  "line_items": [
+    {
+      "description": "Poly pipe 25 mm, 100 m coil",
+      "quantity": 20,
+      "unit_price": 78.0,
+      "amount": 1560.0
+    },
+    {
+      "description": "Drip line 13 mm, 200 m",
+      "quantity": 12,
+      "unit_price": 112.5,
+      "amount": 1350.0
+    },
+    {
+      "description": "Pressure regulator 20 psi",
+      "quantity": 6,
+      "unit_price": 24.9,
+      "amount": 149.4
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 10,
+      "amount": 305.94
+    }
+  ]
+}

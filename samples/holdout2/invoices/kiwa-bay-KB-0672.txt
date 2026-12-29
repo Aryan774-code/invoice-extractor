@@ -1,0 +1,19 @@
+Kiwa Bay Bicycle Workshop Ltd
+3 Example Quay, Nelson 7010, New Zealand
+GST No: 000-000-000
+
+TAX INVOICE
+
+Invoice No: KB-0672
+Date: 11 Dec 2026
+Bill To: Tasman Trail Tours Ltd
+
+Prices are in NZD and include GST.
+
+Description                      Qty     Price      Total
+Full service, hybrid bike          6    115.00     690.00
+Brake pads (pair)                 12     18.50     222.00
+Inner tube, 700c                  10      9.90      99.00
+
+Total                                           $1,011.00
+Includes GST 15%                                  $131.87

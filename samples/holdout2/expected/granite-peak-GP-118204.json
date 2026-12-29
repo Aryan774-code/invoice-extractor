@@ -1,0 +1,60 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "GP-118204",
+  "invoice_date": "2026-12-15",
+  "due_date": "2027-01-14",
+  "vendor": "Granite Peak Electrical Wholesale",
+  "customer": "Sierra Vista Builders Inc.",
+  "currency": "USD",
+  "subtotal": 3360.2,
+  "discount": null,
+  "shipping": 85.0,
+  "tax": 277.72,
+  "rounding": null,
+  "total": 3722.92,
+  "line_items": [
+    {
+      "description": "THHN wire 12 AWG, 500 ft spool",
+      "quantity": 8,
+      "unit_price": 96.4,
+      "amount": 771.2
+    },
+    {
+      "description": "Breaker, 20 A single pole",
+      "quantity": 40,
+      "unit_price": 7.85,
+      "amount": 314.0
+    },
+    {
+      "description": "EMT conduit 3/4 in, 10 ft",
+      "quantity": 60,
+      "unit_price": 9.1,
+      "amount": 546.0
+    },
+    {
+      "description": "Metal junction box, 4 in",
+      "quantity": 75,
+      "unit_price": 2.36,
+      "amount": 177.0
+    },
+    {
+      "description": "LED panel light, 2x4 ft",
+      "quantity": 24,
+      "unit_price": 58.75,
+      "amount": 1410.0
+    },
+    {
+      "description": "Wire nuts, assorted (jar)",
+      "quantity": 10,
+      "unit_price": 14.2,
+      "amount": 142.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 8.265,
+      "amount": 277.72
+    }
+  ]
+}

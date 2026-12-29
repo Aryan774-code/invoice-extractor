@@ -1,0 +1,21 @@
+Wexcombe Catering Equipment Ltd
+Unit 12, Example Trading Estate, Swindon SN0 0ZZ
+VAT Reg No: GB 000 0000 00
+
+SALES INVOICE
+
+Invoice No: WX-20418
+Date: 14/12/2026
+Payment due: 13/01/2027
+Invoice To: The Larch Tree Cafe Ltd
+
+| Code    | Description                   | Qty | Unit Price |   Amount |
+|---------|-------------------------------|-----|------------|----------|
+| GN-1165 | Gastronorm pan 1/1, 65 mm     |  10 |      14.80 |   148.00 |
+| CB-0450 | Chopping board, colour coded  |   6 |       9.75 |    58.50 |
+| TH-0020 | Probe thermometer             |   3 |      27.90 |    83.70 |
+
+Sub-total                                                  £290.20
+Delivery                                                    £12.50
+VAT @ 20%                                                   £60.54
+Invoice Total                                              £363.24

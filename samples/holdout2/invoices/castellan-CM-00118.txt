@@ -1,0 +1,19 @@
+Castellan Office Furnishings Inc.
+9800 Example Parkway, Suite 210, Austin, TX 78700
+
+CREDIT MEMO
+
+Credit Memo No: CM-00118
+Date: 12/17/2026
+Original Invoice: CF-44021
+Customer: Ashgrove Hardware Supply Co.
+
+Reason: two chairs returned unopened
+
+Item                              Qty    Unit Price       Amount
+Task chair, mesh back               2        189.00       378.00
+Restocking fee                      1        -37.80       -37.80
+
+Subtotal                                                  340.20
+Sales Tax 8.25%                                            28.07
+Total Credit                                             $368.27

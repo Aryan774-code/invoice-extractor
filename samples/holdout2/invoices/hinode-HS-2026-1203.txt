@@ -1,0 +1,18 @@
+Hinode Seimitsu Kogyo Co., Ltd.
+2-4-6 Example-cho, Ota-ku, Tokyo 144-0000
+
+INVOICE
+
+Invoice No.: HS-2026-1203
+Issued: 2026/12/08
+Payment due: 2027/01/31
+Bill To: Kitayama Printing Co., Ltd.
+
+No.  Description                     Qty    Unit Price       Amount
+1    Aluminium bracket, type A       400         ¥ 320    ¥ 128,000
+2    Steel spacer, 12 mm           1,500          ¥ 45     ¥ 67,500
+3    Jig design fee                    1      ¥ 85,000     ¥ 85,000
+
+Subtotal                                                  ¥ 280,500
+Consumption tax (10%)                                      ¥ 28,050
+Total                                                     ¥ 308,550

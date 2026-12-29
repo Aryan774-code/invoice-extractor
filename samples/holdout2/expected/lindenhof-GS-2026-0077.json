@@ -1,0 +1,36 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "GS-2026-0077",
+  "invoice_date": "2026-12-22",
+  "due_date": null,
+  "vendor": "Lindenhof Werkzeughandel GmbH",
+  "customer": "Sentis Messtechnik AG",
+  "currency": "EUR",
+  "subtotal": 1808.5,
+  "discount": null,
+  "shipping": null,
+  "tax": 343.62,
+  "rounding": null,
+  "total": 2152.12,
+  "line_items": [
+    {
+      "description": "Torque wrench 40-200 Nm",
+      "quantity": 3,
+      "unit_price": 186.5,
+      "amount": 559.5
+    },
+    {
+      "description": "Socket set, 94 pieces",
+      "quantity": 1,
+      "unit_price": 1249.0,
+      "amount": 1249.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 19,
+      "amount": 343.62
+    }
+  ]
+}

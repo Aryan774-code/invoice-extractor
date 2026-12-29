@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "VS/2026/2291",
+  "invoice_date": "2026-12-21",
+  "due_date": "2027-01-20",
+  "vendor": "Vindhya Solar Components Pvt. Ltd.",
+  "customer": "Deccan Rooftop Energy LLP",
+  "currency": "INR",
+  "subtotal": 816540.0,
+  "discount": null,
+  "shipping": 8500.0,
+  "tax": 99004.8,
+  "rounding": null,
+  "total": 924044.8,
+  "line_items": [
+    {
+      "description": "Solar panel 540 W, mono",
+      "quantity": 48,
+      "unit_price": 14250.0,
+      "amount": 684000.0
+    },
+    {
+      "description": "Mounting structure, GI",
+      "quantity": 48,
+      "unit_price": 2180.0,
+      "amount": 104640.0
+    },
+    {
+      "description": "DC cable 4 sq mm (m)",
+      "quantity": 600,
+      "unit_price": 46.5,
+      "amount": 27900.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "IGST",
+      "rate_percent": 12,
+      "amount": 99004.8
+    }
+  ]
+}

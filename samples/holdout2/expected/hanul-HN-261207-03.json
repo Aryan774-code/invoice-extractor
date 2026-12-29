@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HN-261207-03",
+  "invoice_date": "2026-12-07",
+  "due_date": null,
+  "vendor": "Hanul Precision Tools Co., Ltd.",
+  "customer": "Saigon Harbour Machine Works JSC",
+  "currency": "KRW",
+  "subtotal": 8390000,
+  "discount": null,
+  "shipping": null,
+  "tax": 839000,
+  "rounding": null,
+  "total": 9229000,
+  "line_items": [
+    {
+      "description": "Carbide end mill, 10 mm",
+      "quantity": 200,
+      "unit_price": 18500,
+      "amount": 3700000
+    },
+    {
+      "description": "Drill chuck, keyless",
+      "quantity": 40,
+      "unit_price": 64000,
+      "amount": 2560000
+    },
+    {
+      "description": "Tool holder BT40",
+      "quantity": 15,
+      "unit_price": 142000,
+      "amount": 2130000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 10,
+      "amount": 839000
+    }
+  ]
+}

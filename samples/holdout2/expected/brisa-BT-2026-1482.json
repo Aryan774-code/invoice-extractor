@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "BT-2026/1482",
+  "invoice_date": "2026-12-15",
+  "due_date": "2027-01-14",
+  "vendor": "Brisa do Tejo Papelaria Lda.",
+  "customer": "Azinheira Arquitectos Lda.",
+  "currency": "EUR",
+  "subtotal": 1062.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 208.56,
+  "rounding": null,
+  "total": 1270.56,
+  "line_items": [
+    {
+      "description": "Drawing paper A1, 200 g (ream)",
+      "quantity": 8,
+      "unit_price": 64.5,
+      "amount": 516.0
+    },
+    {
+      "description": "Technical pens, set of 4",
+      "quantity": 15,
+      "unit_price": 22.4,
+      "amount": 336.0
+    },
+    {
+      "description": "Architecture monograph",
+      "quantity": 6,
+      "unit_price": 35.0,
+      "amount": 210.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 23,
+      "amount": 195.96
+    },
+    {
+      "label": "VAT",
+      "rate_percent": 6,
+      "amount": 12.6
+    }
+  ]
+}

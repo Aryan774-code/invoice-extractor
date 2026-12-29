@@ -1,0 +1,20 @@
+Saltmarsh Joinery & Restoration
+Example Boatyard, Unit 2, Maldon CM0 0AA
+VAT Reg No: GB 000 0000 00
+
+INVOICE
+
+Invoice No: SJ-1408
+Invoice Date: 20/12/2026
+Client: Hartwell & Poole Print Services Ltd
+
+Description                               Qty    Unit Price      Amount
+Bespoke oak counter top, 2.4 m              1      1,850.00    1,850.00
+Shelving unit, painted                      3        420.00    1,260.00
+Fitting (days)                              2        310.00      620.00
+
+Subtotal                                                       3,730.00
+VAT @ 20%                                                        746.00
+Total                                                         £4,476.00
+Less deposit paid                                             £1,000.00
+Balance due                                                   £3,476.00

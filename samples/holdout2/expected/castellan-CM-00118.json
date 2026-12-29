@@ -1,0 +1,36 @@
+{
+  "document_type": "credit_note",
+  "invoice_number": "CM-00118",
+  "invoice_date": "2026-12-17",
+  "due_date": null,
+  "vendor": "Castellan Office Furnishings Inc.",
+  "customer": "Ashgrove Hardware Supply Co.",
+  "currency": "USD",
+  "subtotal": 340.2,
+  "discount": null,
+  "shipping": null,
+  "tax": 28.07,
+  "rounding": null,
+  "total": 368.27,
+  "line_items": [
+    {
+      "description": "Task chair, mesh back",
+      "quantity": 2,
+      "unit_price": 189.0,
+      "amount": 378.0
+    },
+    {
+      "description": "Restocking fee",
+      "quantity": 1,
+      "unit_price": -37.8,
+      "amount": -37.8
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 8.25,
+      "amount": 28.07
+    }
+  ]
+}

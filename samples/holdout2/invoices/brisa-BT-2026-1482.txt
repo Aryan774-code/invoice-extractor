@@ -1,0 +1,19 @@
+Brisa do Tejo Papelaria Lda.
+Rua do Exemplo 45, 1100-000 Lisboa
+VAT No: PT000000000
+
+Invoice No: BT-2026/1482
+Date of issue: 15.12.2026
+Due date: 14.01.2027
+Customer: Azinheira Arquitectos Lda.
+Currency: EUR
+
+Description                         Qty   Unit price   VAT      Amount
+Drawing paper A1, 200 g (ream)        8        64,50   23%      516,00
+Technical pens, set of 4             15        22,40   23%      336,00
+Architecture monograph                6        35,00    6%      210,00
+
+Subtotal                                                      1.062,00
+VAT 23% on 852,00                                               195,96
+VAT 6% on 210,00                                                 12,60
+Total                                                         1.270,56

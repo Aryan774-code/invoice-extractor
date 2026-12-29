@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "SJ-1408",
+  "invoice_date": "2026-12-20",
+  "due_date": null,
+  "vendor": "Saltmarsh Joinery & Restoration",
+  "customer": "Hartwell & Poole Print Services Ltd",
+  "currency": "GBP",
+  "subtotal": 3730.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 746.0,
+  "rounding": null,
+  "total": 4476.0,
+  "line_items": [
+    {
+      "description": "Bespoke oak counter top, 2.4 m",
+      "quantity": 1,
+      "unit_price": 1850.0,
+      "amount": 1850.0
+    },
+    {
+      "description": "Shelving unit, painted",
+      "quantity": 3,
+      "unit_price": 420.0,
+      "amount": 1260.0
+    },
+    {
+      "description": "Fitting (days)",
+      "quantity": 2,
+      "unit_price": 310.0,
+      "amount": 620.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 746.0
+    }
+  ]
+}

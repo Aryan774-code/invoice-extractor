@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "KB-0672",
+  "invoice_date": "2026-12-11",
+  "due_date": null,
+  "vendor": "Kiwa Bay Bicycle Workshop Ltd",
+  "customer": "Tasman Trail Tours Ltd",
+  "currency": "NZD",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": 131.87,
+  "rounding": null,
+  "total": 1011.0,
+  "line_items": [
+    {
+      "description": "Full service, hybrid bike",
+      "quantity": 6,
+      "unit_price": 115.0,
+      "amount": 690.0
+    },
+    {
+      "description": "Brake pads (pair)",
+      "quantity": 12,
+      "unit_price": 18.5,
+      "amount": 222.0
+    },
+    {
+      "description": "Inner tube, 700c",
+      "quantity": 10,
+      "unit_price": 9.9,
+      "amount": 99.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 15,
+      "amount": 131.87
+    }
+  ]
+}

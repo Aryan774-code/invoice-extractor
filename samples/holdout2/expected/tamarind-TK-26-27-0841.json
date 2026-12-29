@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "TK/26-27/0841",
+  "invoice_date": "2026-12-18",
+  "due_date": null,
+  "vendor": "Tamarind Kitchenware Pvt. Ltd.",
+  "customer": "Sundarban Hotels & Resorts Pvt. Ltd.",
+  "currency": "INR",
+  "subtotal": 134872.5,
+  "discount": null,
+  "shipping": null,
+  "tax": 24277.06,
+  "rounding": -0.56,
+  "total": 159149.0,
+  "line_items": [
+    {
+      "description": "Stainless steel kadai, 5 L",
+      "quantity": 40,
+      "unit_price": 1285.0,
+      "amount": 51400.0
+    },
+    {
+      "description": "Pressure cooker, 10 L",
+      "quantity": 25,
+      "unit_price": 2499.5,
+      "amount": 62487.5
+    },
+    {
+      "description": "Serving ladle set",
+      "quantity": 60,
+      "unit_price": 349.75,
+      "amount": 20985.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 9,
+      "amount": 12138.53
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 9,
+      "amount": 12138.53
+    }
+  ]
+}

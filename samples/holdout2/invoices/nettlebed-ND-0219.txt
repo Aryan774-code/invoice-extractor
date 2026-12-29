@@ -1,0 +1,18 @@
+INVOICE
+
+From: Nettlebed Garden Design
+      5 Example Mews, Henley RG0 0XY
+To:   Marlow & Finch Design Studio
+
+Invoice No: ND-0219
+Date: 19 December 2026
+Due: 18 January 2027
+
+Description                            Amount
+Planting plan, rear garden             480.00
+Site visit and soil test               150.00
+Travel                                  36.40
+
+Total                                 £666.40
+
+No VAT charged; supplier is not VAT registered.

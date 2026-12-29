@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "AG-3307",
+  "invoice_date": "2026-12-03",
+  "due_date": "2027-01-02",
+  "vendor": "Ashgrove Hardware Supply Co.",
+  "customer": "Pellwood Property Management LLC",
+  "currency": "USD",
+  "subtotal": 697.4,
+  "discount": null,
+  "shipping": null,
+  "tax": 50.56,
+  "rounding": null,
+  "total": 747.96,
+  "line_items": [
+    {
+      "description": "Deck screws, 3 in (5 lb box)",
+      "quantity": 12,
+      "unit_price": 24.95,
+      "amount": 299.4
+    },
+    {
+      "description": "Exterior wood stain, 1 gal",
+      "quantity": 8,
+      "unit_price": 41.5,
+      "amount": 332.0
+    },
+    {
+      "description": "Paint roller kit",
+      "quantity": 5,
+      "unit_price": 13.2,
+      "amount": 66.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 7.25,
+      "amount": 50.56
+    }
+  ]
+}

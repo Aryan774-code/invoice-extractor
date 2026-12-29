@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "ND-0219",
+  "invoice_date": "2026-12-19",
+  "due_date": "2027-01-18",
+  "vendor": "Nettlebed Garden Design",
+  "customer": "Marlow & Finch Design Studio",
+  "currency": "GBP",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 666.4,
+  "line_items": [
+    {
+      "description": "Planting plan, rear garden",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 480.0
+    },
+    {
+      "description": "Site visit and soil test",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 150.0
+    },
+    {
+      "description": "Travel",
+      "quantity": null,
+      "unit_price": null,
+      "amount": 36.4
+    }
+  ],
+  "taxes": []
+}

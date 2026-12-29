@@ -1,0 +1,18 @@
+Lindenhof Werkzeughandel GmbH
+Musterweg 18, 70173 Stuttgart
+VAT ID: DE000000000
+
+CREDIT NOTE
+
+Credit Note No.: GS-2026-0077
+Date: 22.12.2026
+Refers to Invoice No.: LW-2026-3318
+Customer: Sentis Messtechnik AG
+
+Pos  Description                        Qty   Unit price      Amount
+1    Torque wrench 40-200 Nm              3       186,50      559,50
+2    Socket set, 94 pieces                1     1.249,00    1.249,00
+
+Subtotal                                                    1.808,50
+VAT 19%                                                       343,62
+Total credit EUR                                            2.152,12

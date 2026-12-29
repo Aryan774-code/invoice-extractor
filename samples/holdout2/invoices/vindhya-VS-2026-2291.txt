@@ -1,0 +1,20 @@
+Vindhya Solar Components Pvt. Ltd.
+Survey No. 88, Example Road, Indore 452000
+GSTIN: 23AAAAA0000A1Z5
+
+TAX INVOICE
+
+Invoice No: VS/2026/2291
+Invoice Date: 21/12/2026
+Due Date: 20/01/2027
+Bill To: Deccan Rooftop Energy LLP
+
+S.No  Description                    HSN      Qty    Rate (₹)       Amount (₹)
+1     Solar panel 540 W, mono        8541      48   14,250.00     6,84,000.00
+2     Mounting structure, GI         7308      48    2,180.00     1,04,640.00
+3     DC cable 4 sq mm (m)           8544     600       46.50       27,900.00
+
+Sub Total                                                         8,16,540.00
+Freight                                                              8,500.00
+IGST @ 12%                                                          99,004.80
+Total                                                           ₹ 9,24,044.80

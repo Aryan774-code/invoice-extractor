@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "WX-20418",
+  "invoice_date": "2026-12-14",
+  "due_date": "2027-01-13",
+  "vendor": "Wexcombe Catering Equipment Ltd",
+  "customer": "The Larch Tree Cafe Ltd",
+  "currency": "GBP",
+  "subtotal": 290.2,
+  "discount": null,
+  "shipping": 12.5,
+  "tax": 60.54,
+  "rounding": null,
+  "total": 363.24,
+  "line_items": [
+    {
+      "description": "Gastronorm pan 1/1, 65 mm",
+      "quantity": 10,
+      "unit_price": 14.8,
+      "amount": 148.0
+    },
+    {
+      "description": "Chopping board, colour coded",
+      "quantity": 6,
+      "unit_price": 9.75,
+      "amount": 58.5
+    },
+    {
+      "description": "Probe thermometer",
+      "quantity": 3,
+      "unit_price": 27.9,
+      "amount": 83.7
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 60.54
+    }
+  ]
+}

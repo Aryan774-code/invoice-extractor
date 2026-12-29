@@ -1,0 +1,20 @@
+Sentis Messtechnik AG
+Beispielweg 3, 9000 St. Gallen
+VAT No: CHE-000.000.000 MWST
+
+Invoice No.: SM-26-4410
+Invoice date: 17.12.2026
+Payment due: 16.01.2027
+Customer: Rheinwerk Antriebstechnik GmbH
+All amounts in CHF
+
+Pos  Description                       Qty   Unit price       Amount
+1    Pressure transmitter 0-16 bar      12       412.00     4'944.00
+2    Calibration certificate            12        68.00       816.00
+3    Mounting kit, stainless            12        37.50       450.00
+
+Subtotal                                                    6'210.00
+Discount 10%                                                 -621.00
+Shipping                                                       45.00
+VAT 8.1%                                                      456.35
+Total CHF                                                   6'090.35

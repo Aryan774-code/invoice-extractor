@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "OH-5502",
+  "invoice_date": "2026-12-10",
+  "due_date": "2027-01-09",
+  "vendor": "Orchard Hill Packaging, Inc.",
+  "customer": "Quince & Rowan Cider Works LLC",
+  "currency": "USD",
+  "subtotal": 999.8,
+  "discount": null,
+  "shipping": 64.0,
+  "tax": 82.98,
+  "rounding": null,
+  "total": 1146.78,
+  "line_items": [
+    {
+      "description": "Shipping carton, 12x12x12",
+      "quantity": 500,
+      "unit_price": 1.18,
+      "amount": 590.0
+    },
+    {
+      "description": "Packing tape, 2 in x 110 yd",
+      "quantity": 36,
+      "unit_price": 3.45,
+      "amount": 124.2
+    },
+    {
+      "description": "Thermal labels 4x6 (roll)",
+      "quantity": 24,
+      "unit_price": 11.9,
+      "amount": 285.6
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Tax",
+      "rate_percent": 8.3,
+      "amount": 82.98
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+Coolabah Irrigation Supplies Pty Ltd
+14 Example Street, Dubbo NSW 2830
+ABN 00 000 000 000
+
+TAX INVOICE
+
+Invoice Number: CI-90455
+Invoice Date: 14 December 2026
+Due Date: 28 December 2026
+Customer: Wattle Creek Orchards Pty Ltd
+
+Qty   Description                      Unit Price      GST      Amount
+ 20   Poly pipe 25 mm, 100 m coil         78.00     156.00    1,560.00
+ 12   Drip line 13 mm, 200 m             112.50     135.00    1,350.00
+  6   Pressure regulator 20 psi           24.90      14.94      149.40
+
+Subtotal (ex GST)                                             3,059.40
+GST 10%                                                         305.94
+Amount Due (AUD)                                             $3,365.34

@@ -1,0 +1,20 @@
+Atelier Boreal Signage Inc.
+780 Example Street West, Montreal QC H0H 0H0
+GST No: 000000000 RT0001   QST No: 0000000000 TQ0001
+
+Invoice: AB-7745
+Date: 2026-12-11
+Terms: Net 30
+Due: 2027-01-10
+
+Billed To: Maple Lantern Bakery Inc.
+
+Qty   Description                          Unit Price      Amount
+  2   Illuminated storefront sign            1,480.00    2,960.00
+  1   Window vinyl lettering                   365.00      365.00
+  3   Installation (hours)                      95.00      285.00
+
+Subtotal                                                 3,610.00
+GST (5%)                                                   180.50
+QST (9.975%)                                               360.10
+Total (CAD)                                             $4,150.60

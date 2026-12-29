@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HS-2026-1203",
+  "invoice_date": "2026-12-08",
+  "due_date": "2027-01-31",
+  "vendor": "Hinode Seimitsu Kogyo Co., Ltd.",
+  "customer": "Kitayama Printing Co., Ltd.",
+  "currency": "JPY",
+  "subtotal": 280500,
+  "discount": null,
+  "shipping": null,
+  "tax": 28050,
+  "rounding": null,
+  "total": 308550,
+  "line_items": [
+    {
+      "description": "Aluminium bracket, type A",
+      "quantity": 400,
+      "unit_price": 320,
+      "amount": 128000
+    },
+    {
+      "description": "Steel spacer, 12 mm",
+      "quantity": 1500,
+      "unit_price": 45,
+      "amount": 67500
+    },
+    {
+      "description": "Jig design fee",
+      "quantity": 1,
+      "unit_price": 85000,
+      "amount": 85000
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Consumption tax",
+      "rate_percent": 10,
+      "amount": 28050
+    }
+  ]
+}

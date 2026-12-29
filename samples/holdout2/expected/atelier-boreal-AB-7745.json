@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "AB-7745",
+  "invoice_date": "2026-12-11",
+  "due_date": "2027-01-10",
+  "vendor": "Atelier Boreal Signage Inc.",
+  "customer": "Maple Lantern Bakery Inc.",
+  "currency": "CAD",
+  "subtotal": 3610.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 540.6,
+  "rounding": null,
+  "total": 4150.6,
+  "line_items": [
+    {
+      "description": "Illuminated storefront sign",
+      "quantity": 2,
+      "unit_price": 1480.0,
+      "amount": 2960.0
+    },
+    {
+      "description": "Window vinyl lettering",
+      "quantity": 1,
+      "unit_price": 365.0,
+      "amount": 365.0
+    },
+    {
+      "description": "Installation (hours)",
+      "quantity": 3,
+      "unit_price": 95.0,
+      "amount": 285.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 5,
+      "amount": 180.5
+    },
+    {
+      "label": "QST",
+      "rate_percent": 9.975,
+      "amount": 360.1
+    }
+  ]
+}

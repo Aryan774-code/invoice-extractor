@@ -1,0 +1,20 @@
+Orchard Hill Packaging, Inc.
+1525 Example Mill Road, Yakima, WA 98900
+
+Invoice Number: OH-5502
+Invoice Date: 2026-12-10
+Due Date: 2027-01-09
+PO Number: 4500017732
+
+Sold To: Quince & Rowan Cider Works LLC
+Ship To: Quince & Rowan Cider Works LLC, Dock 3
+
+SKU        Description                    Qty    Unit Cost    Line Total
+BX-1212    Shipping carton, 12x12x12      500         1.18        590.00
+TP-0248    Packing tape, 2 in x 110 yd     36         3.45        124.20
+LB-4X6     Thermal labels 4x6 (roll)       24        11.90        285.60
+
+Subtotal                                                          999.80
+Freight                                                            64.00
+Tax (8.3%)                                                         82.98
+Balance Due                                                   $ 1,146.78

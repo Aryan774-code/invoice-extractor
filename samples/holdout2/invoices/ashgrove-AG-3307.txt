@@ -1,0 +1,23 @@
+Ashgrove Hardware Supply Co.
+410 Example Avenue, Dayton, OH 45400
+Phone: (555) 010-0142
+
+INVOICE
+
+Invoice #: AG-3307
+Invoice Date: December 3, 2026
+Due Date: January 2, 2027
+Terms: Net 30
+
+Bill To:
+Pellwood Property Management LLC
+77 Sample Street, Dayton, OH 45400
+
+Description                       Qty    Unit Price      Amount
+Deck screws, 3 in (5 lb box)       12        $24.95     $299.40
+Exterior wood stain, 1 gal          8        $41.50     $332.00
+Paint roller kit                    5        $13.20      $66.00
+
+Subtotal                                                $697.40
+Sales Tax (7.25%)                                        $50.56
+Total                                                   $747.96

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "FL-20261187",
+  "invoice_date": "2026-12-09",
+  "due_date": "2026-12-23",
+  "vendor": "Fjordline Marine Service AS",
+  "customer": "Skagen Havbruk AS",
+  "currency": "NOK",
+  "subtotal": 17417.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 4354.25,
+  "rounding": null,
+  "total": 21771.25,
+  "line_items": [
+    {
+      "description": "Outboard service, 60 hp",
+      "quantity": 2,
+      "unit_price": 4850.0,
+      "amount": 9700.0
+    },
+    {
+      "description": "Propeller, stainless, 13 in",
+      "quantity": 2,
+      "unit_price": 3290.0,
+      "amount": 6580.0
+    },
+    {
+      "description": "Gear oil, 1 l",
+      "quantity": 6,
+      "unit_price": 189.5,
+      "amount": 1137.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 25,
+      "amount": 4354.25
+    }
+  ]
+}

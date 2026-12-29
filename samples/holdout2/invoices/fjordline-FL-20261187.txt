@@ -1,0 +1,18 @@
+Fjordline Marine Service AS
+Eksempelveien 14, 5003 Bergen, Norway
+VAT No: NO 000 000 000 MVA
+
+Invoice
+Invoice number: FL-20261187
+Invoice date: 09.12.2026
+Due date: 23.12.2026
+Customer: Skagen Havbruk AS
+
+Description                         Qty   Unit price        Amount
+Outboard service, 60 hp               2     4 850,00      9 700,00
+Propeller, stainless, 13 in           2     3 290,00      6 580,00
+Gear oil, 1 l                         6       189,50      1 137,00
+
+Net amount                                               17 417,00
+VAT 25 %                                                  4 354,25
+Amount to pay NOK                                        21 771,25

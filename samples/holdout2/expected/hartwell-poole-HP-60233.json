@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HP-60233",
+  "invoice_date": "2026-12-08",
+  "due_date": "2027-01-07",
+  "vendor": "Hartwell & Poole Print Services Ltd",
+  "customer": "Thornbury Stationers Ltd",
+  "currency": "GBP",
+  "subtotal": 536.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 107.2,
+  "rounding": null,
+  "total": 643.2,
+  "line_items": [
+    {
+      "description": "A5 flyers, 150 gsm silk, double sided printed full colour",
+      "quantity": 5000,
+      "unit_price": 0.042,
+      "amount": 210.0
+    },
+    {
+      "description": "Roller banner, 850 x 2000 mm with carry case",
+      "quantity": 4,
+      "unit_price": 64.0,
+      "amount": 256.0
+    },
+    {
+      "description": "Artwork amendments",
+      "quantity": 2,
+      "unit_price": 35.0,
+      "amount": 70.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 20,
+      "amount": 107.2
+    }
+  ]
+}
