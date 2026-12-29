@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.3.0 - 2026-12-29
+
+A review of 0.2.0, a larger labelled sample set, property-based tests,
+documentation and a release workflow.
+
+### Changes to existing output
+
+Read these before upgrading; results for the same file can differ from 0.2.0.
+
+- Credit notes: only a title makes a document a credit note ("Credit Note",
+  "Credit Memo", alone or with a number or date). A line such as "Credit note
+  CN-9 applied  -5.00" on an invoice used to turn the invoice into a credit
+  note and take CN-9 as its number.
+- Round-off: "Round off (-) 0.84", "Rounded off (less) 0.84" and "Less: Round
+  off 0.84" are now -0.84. They were read as +0.84, with a "totals do not add
+  up" warning.
+- Customer: `Buyer` is a customer label, and a bare `To: Example Corp` is used
+  when no other customer label is present.
+- Currency: `Rs.` before a negative amount (`Rs. -58,800.00`) and a code
+  between a money word and its amount (`Total NOK 51 000,63`) are recognised.
+  Both gave no currency before.
+- Tax: "Consumption tax" is a tax line. "GST/HST No: 000000000" is no longer
+  read as a tax of 0, and the label of a "GST/HST 13%" line is now `GST/HST`
+  (was `GST`).
+- Numbers: an item row that only adds up when its points group thousands
+  (`2.000  12.500  25.000.000`) is read that way, without a warning. In a yen,
+  won or dong invoice that does not group thousands with commas, `1.250` is
+  1250 (was 1.25 with a warning).
+- Item tables: "Description of Goods" (or "of Services") is the description
+  column; rows under it used to lose their description. `Sr` and `Sl` are
+  row-number columns and no longer give a "column not recognised" warning.
+- Credit notes whose rows keep a positive quantity and a negative amount
+  (`50  $4.80  ($240.00)`) no longer get a row warning.
+- `--out` refuses to create a `.txt`, `.text` or `.pdf` file inside the input
+  folder (exit status 2). Such a file was read as an invoice by the next run.
+- The message for a PDF without `pdfplumber` now says `pip install pdfplumber`.
+  It used to suggest installing this package by name from PyPI, where it is
+  not published.
+- A space is tried as a thousands separator for about 300,000 characters of
+  alternative readings per table (was about a million) before the warning.
+
+### Added
+
+- 21 more synthetic sample invoices with hand-written expected results (33 in
+  all): US, European and Indian formats, credit notes, tables over two and
+  three pages, several tax lines, discounts, round-off, and yen, won and dong.
+- A held-out set of 8 invoices in `samples/holdout`, written after the fixes
+  and not fixed towards, and `scripts/measure_accuracy.py --holdout`.
+- Measured accuracy (synthetic data, written alongside the tool): the 0.2.0
+  code got 485 of 495 fields right on the 33 samples; 0.3.0 gets 495 of 495
+  after nine fixes that the set led to, and 116 of 120 on the held-out set.
+  See `docs/accuracy.md`.
+- Property-based tests with `hypothesis` (a dev dependency only) for amount
+  and date parsing, the totals check, extraction of generated invoices and the
+  CSV export, with a fixed seed.
+- Documentation: `docs/tutorial.md`, `docs/reference.md`, `docs/formats.md`,
+  `docs/accuracy.md`, `docs/troubleshooting.md`, `SECURITY.md` and
+  `CONTRIBUTING.md`. Tests run the documented examples and fail when a
+  command-line option is missing from the reference.
+- A release workflow: pushing a tag `v<version>` builds the wheel and sdist
+  and attaches them to a GitHub Release.
+
+### Fixed
+
+- Time grew with the square of the number of repeated table headers: two
+  megabytes of two-line pages took 19 seconds and now take 3.
+- A megabyte of rows made only of space-separated digits takes about 3
+  seconds instead of about 4. Time grows in step with the size of the input.
+
 ## 0.2.0 - 2026-12-29
 
 ### Changes to existing output

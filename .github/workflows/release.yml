@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to create the release; no other job has it
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install build tools
+        run: python -m pip install build twine
+      - name: The tag must equal the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(python -c "import re, pathlib; print(re.search(r'__version__ = \"([^\"]+)\"', pathlib.Path('src/invoice_extractor/__init__.py').read_text(encoding='utf-8')).group(1))")"
+          echo "tag: $TAG, package version: $version"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match the package version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Check the distributions
+        run: twine check dist/*
+      - name: Take the release notes from the changelog
+        run: python scripts/changelog_section.py "$VERSION" > release-notes.md
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --title "invoice-extractor $VERSION" --notes-file release-notes.md --verify-tag

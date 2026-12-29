@@ -5,4 +5,4 @@ from invoice_extractor.models import Invoice, LineItem, TaxLine
 
 __all__ = ["Invoice", "LineItem", "TaxLine", "extract_invoice", "__version__"]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

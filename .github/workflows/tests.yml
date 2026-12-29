@@ -34,23 +34,31 @@ jobs:
             extras: "dev,pdf"
             no-skips: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: true
       - name: Install
-        run: python -m pip install -e ".[${{ matrix.extras }}]"
+        # The annotations plugin shows failing tests on the run page, without the log.
+        run: python -m pip install -e ".[${{ matrix.extras }}]" pytest-github-actions-annotate-failures
       - name: Run tests with coverage
+        if: runner.os == 'Linux'
         env:
           INVOICE_EXTRACTOR_NO_SKIPS: ${{ matrix.no-skips }}
         run: python -m pytest --cov=invoice_extractor --cov-fail-under=94
+      - name: Run tests
+        # No coverage floor off Linux: a few lines are only reached there.
+        if: runner.os != 'Linux'
+        env:
+          INVOICE_EXTRACTOR_NO_SKIPS: ${{ matrix.no-skips }}
+        run: python -m pytest --cov=invoice_extractor
 
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Install
@@ -61,11 +69,12 @@ jobs:
   types:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Install
+        # Every optional extra the source imports, or mypy cannot see pdfplumber.
         run: python -m pip install -e ".[dev,pdf]"
       - name: Mypy
         run: mypy src
@@ -73,8 +82,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Install build tools

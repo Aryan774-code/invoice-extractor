@@ -1,0 +1,165 @@
+# Formats and rules
+
+What `invoice-extractor` recognises, how it decides, and where it stops.
+The short version is in the [README](../README.md#what-it-extracts).
+
+## Fields
+
+| Field | How it is found |
+| --- | --- |
+| `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number or date. A sentence such as "Credit note CN-9 applied" on an invoice does not count |
+| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. On a credit note, `Credit Note No` and the like are tried first |
+| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date |
+| `vendor` | A `From:`/`Vendor:`/`Seller:`/`Supplier:` line, otherwise the first line of the document |
+| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (same line or the next one). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
+| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
+| `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
+| `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts, dates and percentages do not |
+| `taxes` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `HST`, `PST`, `Sales Tax`, `State tax`, `Consumption tax`, ...) with its label, rate and, if stated, taxable amount. `GST/HST` is one label. A registration number (`VAT No: ...`, `GST/HST No: ...`) is not a tax line |
+| `tax`, `tax_rate_percent` | The total tax, and the rate if there is exactly one tax line (otherwise `null`) |
+| `tax_inclusive` | `true` when a tax line says the tax is already in the total: `VAT included (20%)`, `Includes GST`, `of which VAT` |
+| `rounding` | A `Round off`, `Rounding` or `Rounded off` line, with its sign. The sign may be on the number (`-0.40`), in brackets (`Round off (-) 0.40`) or a word (`Less: Round off 0.40`) |
+
+`total` is the invoice total: a `Grand total` or `Total` line wins over
+`Total due`, `Amount due` and `Balance due`, in that order.
+
+## Number and date formats
+
+| Written | Read as |
+| --- | --- |
+| `1,234.56`, `1.234,56`, `1 234,56`, `1'234.56` | 1234.56 (the space may be a normal, non-breaking or narrow one) |
+| `1,23,456.00` | 123456.00 (Indian grouping) |
+| `1,234` | 1234; with a warning if the document otherwise uses decimal commas |
+| `1.234` | 1.234, with a warning unless quantity x unit price confirms it. It is 1234, without a warning, in a document that writes decimal commas (`2.500,00`), in an item row that only adds up that way (`2.000  12.500  25.000.000`), and in a yen, won or dong invoice that does not group its thousands with commas |
+| `-75.00`, `75.00-`, `(75.00)` | -75.00 |
+| `1,2345.00` | not read; reported as a warning |
+
+Dates can be `2026-12-01`, `2026/12/01`, `1 December 2026`, `01-Dec-2026`,
+`Dec 1, 2026`, `01.12.2026`, `01/12/2026` or `01-12-2026`. Day numbers may
+carry `st`, `nd`, `rd` or `th`, and a two-digit year is read as 20xx. `01.12.2026`
+is always day first; for `01/12/2026` and `01-12-2026` the order is taken from
+the numbers when one is above 12, and otherwise from `--dayfirst`, with a warning.
+
+## Item tables
+
+Columns may be separated by whitespace or by pipes. Besides description,
+quantity, unit price and amount, a table can have a SKU, a discount and a tax
+column (amount or rate). They appear as `sku`, `discount`,
+`discount_rate_percent`, `tax` and `tax_rate_percent` on the line item, only
+when there is a value. Net and gross amount columns next to each other are
+told apart; the net one becomes `amount`.
+
+A description that wraps is joined to its row. This is silent when the
+indentation, the pipes or a lower-case start make it clear, and a warning
+otherwise. A row that does not fit the columns is reported; only its
+description and last amount are kept, or nothing in a pipe table. If a single space could either separate
+columns or group thousands (`Phase 2 500.00`), quantity x unit price decides;
+where that does not help, the row gets a warning.
+
+A table may run over several pages. When the header line comes again on the
+next page, the rows below it are added to the same table, and whatever stands
+between the last row of a page and the repeated header (page footer, page
+number, a carried-forward subtotal, the next page's heading) is left out. A
+form feed in a text file is a page break; PDF pages are separated the same way.
+
+## Validation
+
+Each invoice is checked and the findings are attached as `warnings`:
+
+- a required field (number, date, vendor, currency, total) or the item table is missing;
+- a row's quantity x unit price, less its discount, does not equal its amount (on a credit
+  note a row may also have the opposite sign: quantity 50, amount -240.00);
+- the rows do not add up to the subtotal;
+- subtotal - discount + shipping + tax + rounding does not equal the total (tax marked as
+  included is not added again; on a credit note the discount reduces the credit);
+- a tax line does not match its rate, or the tax lines do not add up to a stated total tax;
+- one tax at several rates implies a taxed amount that differs from the subtotal;
+- the invoice date is in the future or before 2000, or the due date is before the invoice date;
+- a numeric date such as `03/04/2026` is ambiguous (it is still parsed, using `--dayfirst` to decide);
+- a row inside the item table could not be parsed, or a column was not recognised;
+- a number can be read in two ways, or its separators make no sense;
+- an amount has more than 15 digits (it is kept, but no arithmetic is checked with it);
+- a line was longer than 1000 characters and was cut;
+- the file contains no text.
+
+Amounts are compared with a tolerance of one minor unit of the invoice's
+currency, and two for anything computed from a rate: 0.01 and 0.02 for most
+currencies, 1 and 2 for yen, won and dong, which have no cents. A negative
+total is a warning on an invoice but not on a credit note.
+Warnings never stop the run; use `--strict` to turn them into a non-zero exit code.
+A file that cannot be read (damaged, locked, unsupported, larger than
+`--max-bytes`) or cannot be processed is skipped with a message and the rest
+of the batch is still processed.
+
+
+## Modules
+
+```
+file or folder ──> reader.py ──> text ──> extract.py ──> Invoice ──> export.py ──> JSON / CSV
+                   (txt, pdf)             │  amounts.py  (money parsing, currency)
+                                          │  dates.py    (date parsing)
+                                          │  items.py    (item table)
+                                          │  totals.py   (totals block, tax lines)
+                                          └─ validate.py (consistency warnings)
+```
+
+| Module | Responsibility |
+| --- | --- |
+| `models.py` | `Invoice`, `LineItem` and `TaxLine` dataclasses (amounts are `Decimal`) |
+| `reader.py` | Reads `.txt` and `.pdf`, lists the files of a folder |
+| `amounts.py` | Parses money in US/UK, continental, Swiss and Indian formats, detects the currency |
+| `dates.py` | Parses the supported date formats and flags ambiguous ones |
+| `extract.py` | Finds the header fields and puts the invoice together |
+| `items.py` | Recognises the columns of the item table and reads its rows |
+| `totals.py` | Reads subtotal, discount, shipping, tax lines and total |
+| `validate.py` | Produces the warnings |
+| `export.py` | JSON and CSV serialisation |
+| `schema.py` | JSON Schema of the JSON output |
+| `cli.py` | `invoice-extract` command |
+
+
+## Limitations
+
+- Accuracy is measured on bundled synthetic samples only (see
+  [accuracy.md](accuracy.md)). Nothing has been measured on real
+  documents, and unusual layouts will be missed or partly extracted. Check the
+  warnings and the output before relying on it.
+- English labels only.
+- PDF support reads the text layer. Scanned or photographed invoices need OCR,
+  which is not included. PDF handling has been tested only on simple
+  generated PDFs of one and two pages; multi-column layouts may come out in a
+  different line order.
+- Item tables need a header line with names the parser knows. A column it does
+  not know is ignored (with a warning) if the columns are clearly separated;
+  otherwise rows may be read only partly. HSN/SAC codes are skipped without a
+  warning.
+- PDF text often loses the alignment of a table. Rows with an empty cell, or
+  text columns without clear gaps, are then reported rather than resolved.
+- In a table with only a description and an amount, an item that starts with a
+  word such as "Delivery" or "Discount" is taken for that totals line.
+- Only one invoice per file. Withholding tax is not read, so such invoices get
+  a "totals do not add up" warning.
+- A table that continues on another page is only joined when its header line is
+  repeated there. Without a repeated header, page footers and headings inside
+  the table are reported as rows that could not be parsed.
+- A tax line marked as included is accepted both when the subtotal contains
+  the tax and when it does not, so one kind of wrong total goes unnoticed.
+- Currencies without cents are JPY, KRW and VND. Currencies with three
+  decimals (KWD, BHD) are not known.
+- Limits that keep odd input fast: runs of more than 60 spaces are narrowed,
+  characters beyond column 1000 of a line are not read (with a warning),
+  numbers with more than 64 digits are not read, and after about 300,000
+  characters of alternative readings of rows with space-separated digits a
+  space is no longer tried as a thousands separator (with a warning). Time
+  grows in step with the size of the input; see
+  [reference.md](reference.md#speed) for measured figures.
+- An unknown column name ("Weeks", "Rate/week") is ignored with a warning, and
+  the quantity and unit price of those rows are then not read.
+- A discount line must start with "Discount" or "Total discount"; "Less:
+  courtesy discount" is not read. A tax line in brackets is not read either.
+- Per-line taxes are not compared with the tax lines of the totals block.
+- A bare `$` is reported as USD, `Rs` as INR and `¥` as JPY.
+- In JSON, amounts are emitted as numbers (floats), which are exact up to 15
+  significant digits. Internally and in CSV they are exact decimals.
+- The "date in the future" check uses the clock of the machine running it.
+
