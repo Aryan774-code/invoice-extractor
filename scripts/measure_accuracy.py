@@ -33,6 +33,8 @@ INVOICES = ROOT / "samples" / "invoices"
 EXPECTED = ROOT / "samples" / "expected"
 HOLDOUT_INVOICES = ROOT / "samples" / "holdout" / "invoices"
 HOLDOUT_EXPECTED = ROOT / "samples" / "holdout" / "expected"
+HOLDOUT2_INVOICES = ROOT / "samples" / "holdout2" / "invoices"
+HOLDOUT2_EXPECTED = ROOT / "samples" / "holdout2" / "expected"
 
 #: Fields compared as they are. ``line_items`` and ``taxes`` are compared as whole lists.
 SCALAR_FIELDS = (
@@ -134,8 +136,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--json", action="store_true", help="print the numbers as JSON")
     parser.add_argument("--holdout", action="store_true", help="measure the held-out set in samples/holdout")
+    parser.add_argument("--holdout2", action="store_true", help="measure the second held-out set in samples/holdout2")
     args = parser.parse_args(argv)
-    report = measure(HOLDOUT_INVOICES, HOLDOUT_EXPECTED, "held-out") if args.holdout else measure()
+    if args.holdout2:
+        report = measure(HOLDOUT2_INVOICES, HOLDOUT2_EXPECTED, "second held-out")
+    elif args.holdout:
+        report = measure(HOLDOUT_INVOICES, HOLDOUT_EXPECTED, "held-out")
+    else:
+        report = measure()
     sys.stdout.write(json.dumps(report.to_dict(), indent=2) + "\n" if args.json else report.to_text())
     return 0
 
