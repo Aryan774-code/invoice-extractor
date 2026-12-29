@@ -32,7 +32,8 @@ not a PDF at all despite its name.
 **`skipped (unsupported file type: ...)`.** Only `.txt`, `.text` and `.pdf`
 are read. Export a Word or Excel invoice to PDF or text first.
 
-**`skipped (the file is 3.1 MB; the limit is 2.0 MB)`.** Invoices are small,
+**`skipped (the file is 3.1 MB; the limit is 2.0 MB)`** (in bytes when the
+figures are small or would look the same). Invoices are small,
 so a large file is usually something else. If it really is an invoice, raise
 the limit with `--max-bytes 5000000`, or switch it off with `--max-bytes 0`.
 

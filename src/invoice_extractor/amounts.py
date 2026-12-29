@@ -81,6 +81,9 @@ _CODE_BY_AMOUNT = re.compile(
     rf"|(?i:\b{_MONEY_WORD})[ \t]*[(\[]({_CODE_GROUP})[)\]]"
     # "Total NOK     51 000,63": the code between a money word and its amount.
     rf"|(?i:\b{_MONEY_WORD})[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
+    # "Total credit EUR   2.152,12", "Amount to pay NOK   21 771,25": the same with a
+    # label of up to three words, which must then begin the line.
+    rf"|(?im:^[ \t]*{_MONEY_WORD})(?:[ \t][a-z]+){{1,2}}[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
 )
 #: A code named in words, or alone in a cell ("Amount    EUR"). A code inside
 #: ordinary text ("CAD drafting", "RON SMITH") says nothing about the currency.
@@ -259,7 +262,8 @@ def detect_currency(text: str) -> str | None:
 
     Order of preference: an explicit ``Currency: XXX`` line, the most frequent
     ISO code written next to an amount or in brackets after a money word
-    (``Amount (CAD)``) or between such a word and its amount (``Total NOK 51 000,63``),
+    (``Amount (CAD)``) or between such a word and its amount (``Total NOK 51 000,63``,
+    ``Amount to pay NOK 51 000,63``),
     then the most frequent currency symbol. A code named in
     words (``all amounts in CAD``) or standing alone in a column is used when
     there is no symbol or when the symbol can stand for it (``$`` and CAD). A

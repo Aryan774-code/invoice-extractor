@@ -1,27 +1,30 @@
-"""Command line interface: ``invoice-extract <file-or-dir> --format json|csv``."""
+"""Command line interface: ``invoice-extract <file-or-dir> --format json|csv``.
+
+With ``--json`` the output is one JSON object for another program to read; its
+shape and the exit codes that go with it are in ``docs/integration.md``.
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from invoice_extractor import __version__
+from invoice_extractor.batch import BatchResult, extract_path
 from invoice_extractor.export import to_csv, to_json
-from invoice_extractor.extract import extract_invoice
 from invoice_extractor.models import Invoice
-from invoice_extractor.reader import (
-    DEFAULT_MAX_BYTES,
-    PDF_SUFFIXES,
-    TEXT_SUFFIXES,
-    PdfSupportMissing,
-    UnreadableFile,
-    UnsupportedFile,
-    collect_files,
-    read_document,
-)
-from invoice_extractor.schema import schema_json
+from invoice_extractor.reader import DEFAULT_MAX_BYTES, PDF_SUFFIXES, TEXT_SUFFIXES, collect_files
+from invoice_extractor.schema import batch_schema_json, schema_json
+
+#: Exit codes. Without ``--json`` only the first three are used, as in 0.3.0.
+EXIT_OK = 0
+EXIT_STRICT = 1
+EXIT_USAGE = 2
+EXIT_PARTIAL = 3
+EXIT_INPUT = 4
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,9 +38,17 @@ def build_parser() -> argparse.ArgumentParser:
         "path", type=Path, nargs="?", help="an invoice file, or a directory to process in batch"
     )
     parser.add_argument(
-        "--schema", action="store_true", help="print the JSON Schema of the JSON output and exit"
+        "--schema",
+        action="store_true",
+        help="print the JSON Schema of the JSON output and exit (with --json: of the --json object)",
     )
     parser.add_argument("--format", choices=("json", "csv"), default="json", help="output format")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="write one JSON object with schema_version, the invoices and the files that failed, for another "
+        "program to read; exit status 3 when only some files could be read and 4 when none could",
+    )
     parser.add_argument("-o", "--out", type=Path, default=None, help="write to this file instead of stdout")
     parser.add_argument(
         "--dayfirst",
@@ -80,25 +91,11 @@ def process_path(
     Returns the invoices and a list of messages for files that were skipped. A
     file that cannot be read, is larger than ``max_bytes`` or cannot be
     processed never stops the others from being processed.
+    :func:`invoice_extractor.extract_path` returns the same with a reason and
+    a kind for every skipped file.
     """
-    invoices: list[Invoice] = []
-    skipped: list[str] = []
-    for file in collect_files(path):
-        try:
-            text = read_document(file, max_bytes=max_bytes)
-        except (PdfSupportMissing, UnsupportedFile, UnreadableFile) as exc:
-            skipped.append(f"{file.name}: skipped ({exc})")
-            continue
-        try:
-            invoice = extract_invoice(text, source=file.name, dayfirst=dayfirst)
-        except Exception as exc:  # one odd document must not lose the rest of the batch
-            skipped.append(f"{file.name}: skipped (could not be processed: {type(exc).__name__}: {exc})")
-            continue
-        if not text.strip():
-            hint = "; scanned pages need OCR" if file.suffix.lower() in PDF_SUFFIXES else ""
-            invoice.warnings.insert(0, f"the file contains no text{hint}")
-        invoices.append(invoice)
-    return invoices, skipped
+    result = extract_path(path, dayfirst=dayfirst, max_bytes=max_bytes)
+    return result.invoices, [str(failure) for failure in result.failures]
 
 
 def _is_input(out: Path, path: Path) -> bool:
@@ -113,59 +110,84 @@ def _lands_among_inputs(out: Path, path: Path) -> bool:
     return out.parent.resolve() == path.resolve()
 
 
-def _fail(message: object) -> int:
+def _say(message: object) -> None:
     print(f"invoice-extract: error: {message}", file=sys.stderr)
-    return 2
+
+
+def _write_stdout(text: str) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.write(text)
+
+
+def _envelope(result: BatchResult) -> str:
+    return json.dumps(result.to_dict(), indent=2) + "\n"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the ``invoice-extract`` console script."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.json and args.format != "json":
+        parser.error("--json cannot be combined with --format csv")
     if args.schema:
-        sys.stdout.write(schema_json())
-        return 0
+        sys.stdout.write(batch_schema_json() if args.json else schema_json())
+        return EXIT_OK
     if args.path is None:
         parser.error("the following arguments are required: path")
 
+    def fail(message: object, result: BatchResult | None = None) -> int:
+        """Nothing was extracted. With --json the reason is also on stdout, as JSON."""
+        _say(message)
+        if not args.json:
+            return EXIT_USAGE
+        result = result or BatchResult(input=args.path.as_posix())
+        result.error = str(message)
+        _write_stdout(_envelope(result))
+        return EXIT_INPUT
+
     try:
         if args.out is not None and _is_input(args.out, args.path):
-            return _fail(f"--out {args.out} is one of the input files and would be overwritten")
+            return fail(f"--out {args.out} is one of the input files and would be overwritten")
         if args.out is not None and _lands_among_inputs(args.out, args.path):
-            return _fail(
+            return fail(
                 f"--out {args.out} is inside the input folder and would be read as an invoice by the next run; "
                 "write it somewhere else or give it another suffix"
             )
-        invoices, skipped = process_path(args.path, dayfirst=args.dayfirst, max_bytes=args.max_bytes)
+        result = extract_path(args.path, dayfirst=args.dayfirst, max_bytes=args.max_bytes)
     except OSError as exc:
-        return _fail(exc)
-    for message in skipped:
-        print(f"invoice-extract: {message}", file=sys.stderr)
+        return fail(exc)
+    invoices = result.invoices
+    for failure in result.failures:
+        print(f"invoice-extract: {failure}", file=sys.stderr)
     if not invoices:
-        return _fail(f"no invoices could be read from {args.path}")
+        return fail(result.error, result)
 
-    output = to_json(invoices) if args.format == "json" else to_csv(invoices)
+    if args.json:
+        output = _envelope(result)
+    else:
+        output = to_json(invoices) if args.format == "json" else to_csv(invoices)
     if args.out is not None:
         try:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(output, encoding="utf-8", newline="\n")
         except OSError as exc:
-            return _fail(f"cannot write {args.out}: {exc.strerror or exc}")
+            return fail(f"cannot write {args.out}: {exc.strerror or exc}")
     else:
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
-        sys.stdout.write(output)
+        _write_stdout(output)
 
-    with_warnings = [invoice for invoice in invoices if invoice.warnings]
+    with_warnings = result.with_warnings
     if not args.quiet:
         for invoice in with_warnings:
             for warning in invoice.warnings:
                 print(f"warning: {invoice.source}: {warning}", file=sys.stderr)
         summary = f"{len(invoices)} invoice(s) processed, {len(with_warnings)} with warnings"
-        if skipped:
-            summary += f", {len(skipped)} file(s) skipped"
+        if result.failures:
+            summary += f", {len(result.failures)} file(s) skipped"
         if args.out is not None:
             summary += f", written to {args.out.as_posix()}"
         print(summary, file=sys.stderr)
 
-    return 1 if args.strict and (with_warnings or skipped) else 0
+    if args.json and result.failures:
+        return EXIT_PARTIAL
+    return EXIT_STRICT if args.strict and (with_warnings or result.failures) else EXIT_OK

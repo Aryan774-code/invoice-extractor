@@ -47,7 +47,7 @@ def test_a_number_with_thousands_of_digits_is_not_read() -> None:
 
 
 def test_a_file_that_cannot_be_processed_is_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import invoice_extractor.cli as cli
+    import invoice_extractor.batch as cli
 
     real = cli.extract_invoice
 

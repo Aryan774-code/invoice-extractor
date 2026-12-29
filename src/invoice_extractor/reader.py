@@ -37,7 +37,10 @@ def _megabytes(size: int) -> str:
 
 def _check_size(size: int, limit: int, what: str) -> None:
     if limit and size > limit:
-        raise FileTooLarge(f"{what} is {_megabytes(size)}; the limit is {_megabytes(limit)}")
+        shown, allowed = _megabytes(size), _megabytes(limit)
+        if shown == allowed or limit < 100_000:  # "0.0 MB; the limit is 0.0 MB" says nothing
+            shown, allowed = f"{size:,} bytes", f"{limit:,} bytes"
+        raise FileTooLarge(f"{what} is {shown}; the limit is {allowed}")
 
 
 def read_text_file(path: Path) -> str:

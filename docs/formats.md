@@ -12,7 +12,7 @@ The short version is in the [README](../README.md#what-it-extracts).
 | `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date |
 | `vendor` | A `From:`/`Vendor:`/`Seller:`/`Supplier:` line, otherwise the first line of the document |
 | `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (same line or the next one). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
-| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
+| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
 | `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts, dates and percentages do not |
 | `taxes` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `HST`, `PST`, `Sales Tax`, `State tax`, `Consumption tax`, ...) with its label, rate and, if stated, taxable amount. `GST/HST` is one label. A registration number (`VAT No: ...`, `GST/HST No: ...`) is not a tax line |
@@ -21,7 +21,8 @@ The short version is in the [README](../README.md#what-it-extracts).
 | `rounding` | A `Round off`, `Rounding` or `Rounded off` line, with its sign. The sign may be on the number (`-0.40`), in brackets (`Round off (-) 0.40`) or a word (`Less: Round off 0.40`) |
 
 `total` is the invoice total: a `Grand total` or `Total` line wins over
-`Total due`, `Amount due` and `Balance due`, in that order.
+`Total due`, `Amount due` (also `Amount payable`, `Amount to pay`, `Amount to
+be paid`) and `Balance due`, in that order.
 
 ## Number and date formats
 
@@ -113,6 +114,7 @@ file or folder ──> reader.py ──> text ──> extract.py ──> Invoice
 | `items.py` | Recognises the columns of the item table and reads its rows |
 | `totals.py` | Reads subtotal, discount, shipping, tax lines and total |
 | `validate.py` | Produces the warnings |
+| `batch.py` | A file or folder in, invoices and failures out (`extract_path`) |
 | `export.py` | JSON and CSV serialisation |
 | `schema.py` | JSON Schema of the JSON output |
 | `cli.py` | `invoice-extract` command |

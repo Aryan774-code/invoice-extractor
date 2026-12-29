@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.4.0 - 2026-12-29
+
+A documented contract for programs that run this tool, a second held-out
+set, and the fixes it and a review of 0.3.0 led to.
+
+### Added
+
+- `--json`: one JSON object on standard output with `schema_version` (1),
+  `status`, `summary`, the invoices and a `failures` list that names every
+  file that could not be read, with a `kind` and a reason. Exit status 0 for
+  success, 2 for bad usage, 3 for a partial result (some files failed) and 4
+  for an input error (nothing could be read, or the output could not be
+  written); 1 still means warnings under `--strict`. Described in
+  [docs/integration.md](docs/integration.md), with examples that the tests
+  run, and in `schema/batch.schema.json` (`invoice-extract --schema --json`).
+- `from invoice_extractor import extract_path`: a file or folder in, a
+  `BatchResult` with `invoices`, `failures`, `status` and `to_dict()` out.
+- The command is also installed as `invoice-extractor`.
+- A second held-out set of 20 invoices in `samples/holdout2`, labelled and
+  committed before the extractor was run on it. First score with the 0.3.0
+  code: 297 of 300 fields (99.0%), 18 of 20 invoices fully correct. After the
+  two fixes below it is 300 of 300, which is no longer an independent figure.
+  `python scripts/measure_accuracy.py --holdout2` measures it.
+- A "Stability" section in the README: the tool stays at 0.x, and what
+  `docs/integration.md` describes does not change within 0.4.x.
+
+### Changes to existing output
+
+Without `--json`, the output format and the exit codes are those of 0.3.0.
+Results for the same file can differ in these cases:
+
+- Total: "Amount to pay" and "Amount to be paid" are total labels, of the
+  same rank as "Amount due". Such an invoice used to get "total not found".
+- Currency: a code after a totals label of two or three words that begins
+  the line (`Total credit EUR 2.152,12`, `Amount to pay NOK 21 771,25`) is
+  recognised. Both gave no currency before.
+- The message for a file over the size limit gives bytes when megabytes
+  would say nothing: `the file is 2,000,001 bytes; the limit is 2,000,000
+  bytes` used to read `the file is 2.0 MB; the limit is 2.0 MB`, and a small
+  `--max-bytes` gave `0.0 MB` twice.
+
+### Not changed
+
+- The first held-out set still scores 116 of 120; nothing was fixed towards it.
+- No OCR, no other languages, one invoice per file, no withholding tax.
+- No confidence score: what the extractor is unsure about stays in `warnings`.
+
 ## 0.3.0 - 2026-12-29
 
 A review of 0.2.0, a larger labelled sample set, property-based tests,

@@ -9,7 +9,12 @@ A test fails when the command line has an option that is missing from this page.
 invoice-extract [options] <file-or-directory>
 python -m invoice_extractor [options] <file-or-directory>   # the same
 invoice-extract --schema
+invoice-extract --json <file-or-directory>                  # for another program
 ```
+
+The command is also installed under the name `invoice-extractor`. Running it
+from another program, the `--json` object and its exit codes are described in
+[integration.md](integration.md).
 
 `<file-or-directory>` is one invoice (`.txt`, `.text` or `.pdf`), or a
 directory. In a directory every file with one of those suffixes directly
@@ -26,12 +31,13 @@ is a page break. PDFs need `pdfplumber` and a text layer.
 | Option | Argument | Default | Meaning |
 | --- | --- | --- | --- |
 | `--format` | `json` or `csv` | `json` | Output format. JSON is a list with one object per invoice; CSV has one row per line item (one row for an invoice without items) |
+| `--json` | | off | Write one JSON object instead: `schema_version`, the invoices, and the files that failed with a reason each. Changes the exit codes (see below). Cannot be combined with `--format csv`. See [integration.md](integration.md) |
 | `-o`, `--out` | a file path | stdout | Write the output there, as UTF-8 with `\n` line endings. Missing folders are created; an existing file is replaced. Refused if the file is one of the inputs, or is a new `.txt`/`.text`/`.pdf` file inside the input directory |
 | `--dayfirst` | | off | Read numeric dates that could be either order (`03/04/2026`) as day/month. Without it they are read as month/day. Either way the invoice gets a warning. Dates with a day above 12, with a month name, in ISO order or with points are not affected |
 | `--strict` | | off | Exit with status 1 if any invoice has a warning or any file was skipped. The output is still written |
 | `--max-bytes` | a whole number, 0 or more | `2000000` | Skip a text file larger than this many bytes. A PDF may be 25 times larger on disk, but the text in it may not be longer than this many characters. `0` switches the limit off |
 | `--quiet` | | off | Do not print warnings or the summary line to stderr. Messages about skipped files and errors are still printed, and the warnings stay in the output |
-| `--schema` | | | Print the JSON Schema of one element of the JSON output and exit. No path is needed |
+| `--schema` | | | Print the JSON Schema of one element of the JSON output and exit. With `--json`, print the schema of the `--json` object. No path is needed |
 | `--version` | | | Print `invoice-extract <version>` and exit |
 | `-h`, `--help` | | | Print the usage and exit |
 
@@ -41,7 +47,11 @@ is a page break. PDFs need `pdfplumber` and a text layer.
 | --- | --- |
 | `0` | At least one invoice was read and the output was written. Warnings alone do not change this |
 | `1` | With `--strict` only: some invoice has warnings, or some file was skipped. The output was still written |
-| `2` | Nothing was written: wrong usage (unknown option, no path, bad `--max-bytes`), the path does not exist, no file could be read, `--out` is refused or cannot be written |
+| `2` | Nothing was written: wrong usage (unknown option, no path, bad `--max-bytes`), the path does not exist, no file could be read, `--out` is refused or cannot be written. With `--json`: wrong usage only |
+| `3` | With `--json` only: a partial result. At least one invoice was read and at least one file failed; the output was written and lists the failures |
+| `4` | With `--json` only: an input error. The path does not exist, no file could be read, or `--out` is refused or cannot be written. A JSON object with `status` `error` is written to stdout |
+
+Without `--json` the codes are exactly those of 0.3.0: `0`, `1` and `2`.
 
 ## Output streams
 
@@ -74,6 +84,11 @@ value that was not found is `null`. Line items always have `description`,
 `discount_rate_percent`, `tax` and `tax_rate_percent` appear only when the
 table has such a column and the row has a value.
 
+With `--json` the output is one object that holds these invoices under
+`invoices`, with a `schema_version`, a `status` and the list of `failures`;
+it is described by [`schema/batch.schema.json`](../schema/batch.schema.json)
+and in [integration.md](integration.md).
+
 ## CSV output
 
 Columns, in order: `source`, `invoice_number`, `invoice_date`, `due_date`,
@@ -92,19 +107,21 @@ prefixed with a single quote; numbers are not.
 ## Library
 
 ```python
-from invoice_extractor import Invoice, LineItem, TaxLine, extract_invoice
+from invoice_extractor import BatchResult, Failure, Invoice, LineItem, TaxLine, extract_invoice, extract_path
 
 extract_invoice(text, source="", *, dayfirst=False, today=None) -> Invoice
+extract_path(path, *, dayfirst=False, max_bytes=2000000, today=None) -> BatchResult
 ```
 
 | Name | Purpose |
 | --- | --- |
 | `extract_invoice` | Text in, `Invoice` out, already validated. Never limits the size of `text`. `today` replaces the clock for the "date in the future" check |
+| `extract_path` | A file or a folder in, a `BatchResult` out: `invoices`, `failures` (each a `Failure` with `source`, `kind`, `reason`), `status`, `error` and `to_dict()`, which is the `--json` object. See [integration.md](integration.md#from-python) |
 | `Invoice.to_dict()` | The JSON structure |
 | `invoice_extractor.validate.validate_invoice(invoice, today=None)` | The warnings for an `Invoice` you built or changed yourself |
 | `invoice_extractor.export.to_json(invoices)`, `to_csv(invoices)` | The two output formats as strings |
 | `invoice_extractor.reader.read_document(path, max_bytes=2000000)` | The text of a file. Raises `UnreadableFile`, `FileTooLarge`, `UnsupportedFile` or `PdfSupportMissing` |
-| `invoice_extractor.schema.invoice_schema()` | The JSON Schema as a dictionary |
+| `invoice_extractor.schema.invoice_schema()`, `batch_schema()` | The JSON Schema of one invoice, and of the `--json` object, as dictionaries |
 | `invoice_extractor.amounts.parse_amount(text, style=None)` | One amount as a `Decimal`, or `None` |
 | `invoice_extractor.dates.parse_date(text, dayfirst=False)` | A date at the start of `text`, or `None` |
 

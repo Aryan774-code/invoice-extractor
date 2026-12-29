@@ -156,7 +156,7 @@ def test_oversized_text_file_is_skipped_with_a_message(tmp_path: Path, capsys: p
     (tmp_path / "big.txt").write_text(good + " " * 3000, encoding="utf-8")
     (tmp_path / "good.txt").write_text(good, encoding="utf-8")
 
-    with pytest.raises(FileTooLarge, match=r"the file is 0\.0 MB; the limit is 0\.0 MB"):
+    with pytest.raises(FileTooLarge, match=r"the file is [\d,]+ bytes; the limit is 2,000 bytes"):
         read_document(tmp_path / "big.txt", max_bytes=2000)
     assert read_document(tmp_path / "big.txt", max_bytes=0).startswith("Acme Ltd")
 
@@ -172,7 +172,7 @@ def test_default_limit_is_two_megabytes(tmp_path: Path) -> None:
     path.write_bytes(b" " * 2_000_001)
     invoices, skipped = process_path(path)
     assert invoices == []
-    assert skipped == ["huge.txt: skipped (the file is 2.0 MB; the limit is 2.0 MB)"]
+    assert skipped == ["huge.txt: skipped (the file is 2,000,001 bytes; the limit is 2,000,000 bytes)"]
 
 
 def test_pdf_text_over_the_limit_is_skipped(tmp_path: Path) -> None:

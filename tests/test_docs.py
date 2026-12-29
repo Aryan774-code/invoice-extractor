@@ -16,7 +16,7 @@ from invoice_extractor.cli import build_parser, main
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ("README.md", "docs/tutorial.md", "docs/reference.md", "docs/formats.md", "docs/accuracy.md",
-        "docs/troubleshooting.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md")  # fmt: skip
+        "docs/integration.md", "docs/troubleshooting.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md")  # fmt: skip
 WITH_EXAMPLES = ("README.md", "docs/tutorial.md")
 _BLOCK = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 
@@ -92,7 +92,7 @@ def test_every_command_line_option_is_in_the_reference() -> None:
     reference = _read("docs/reference.md")
     readme = _read("README.md")
     options = [option for action in build_parser()._actions for option in action.option_strings]
-    assert {"--format", "--out", "--dayfirst", "--strict", "--max-bytes", "--quiet", "--schema"} <= set(options)
+    assert {"--format", "--json", "--out", "--dayfirst", "--strict", "--max-bytes", "--quiet", "--schema"} <= set(options)
     for option in options:
         assert f"`{option}`" in reference, f"{option} is not described in docs/reference.md"
         assert f"`{option}" in readme, f"{option} is not in the README's option table"
@@ -108,7 +108,7 @@ def test_reference_lists_every_exit_code_and_csv_column() -> None:
 
     reference = _read("docs/reference.md")
     section = reference[reference.index("## Exit codes") : reference.index("## Output streams")]
-    assert re.findall(r"^\| `(\d)` \|", section, re.MULTILINE) == ["0", "1", "2"]
+    assert re.findall(r"^\| `(\d)` \|", section, re.MULTILINE) == ["0", "1", "2", "3", "4"]
     columns = reference[reference.index("## CSV output") : reference.index("## Library")]
     assert re.findall(r"`([a-z_]+)`", columns.split("\n\n")[1]) == CSV_COLUMNS
 
@@ -127,7 +127,8 @@ def test_exit_codes_are_as_documented(repo_copy: Path, capsys: pytest.CaptureFix
 
 def test_readme_links_to_every_document_and_stays_short() -> None:
     readme = _read("README.md")
-    for name in ("docs/tutorial.md", "docs/reference.md", "docs/troubleshooting.md", "SECURITY.md", "CONTRIBUTING.md"):
+    for name in ("docs/tutorial.md", "docs/reference.md", "docs/integration.md", "docs/troubleshooting.md",
+                 "SECURITY.md", "CONTRIBUTING.md"):  # fmt: skip
         assert f"]({name})" in readme, f"the README does not link to {name}"
     assert len(readme.splitlines()) <= 320
     assert "github.com/Aryan774-code/invoice-extractor/releases" in readme
@@ -169,8 +170,8 @@ def test_release_notes_are_the_changelog_section_of_this_version(capsys: pytest.
     script = _load("changelog_section")
     assert script.main([__version__]) == 0  # type: ignore[attr-defined]
     notes = capsys.readouterr().out
-    assert notes.startswith("A review of 0.2.0") and "### Fixed" in notes
-    assert "## 0.2.0" not in notes and "First version" not in notes
+    assert notes.startswith("A documented contract") and "### Added" in notes
+    assert "## 0.3.0" not in notes and "A review of 0.2.0" not in notes
     assert script.main([f"v{__version__}"]) == 0  # type: ignore[attr-defined]
     assert capsys.readouterr().out == notes
     assert script.main(["9.9.9"]) == 1  # type: ignore[attr-defined]

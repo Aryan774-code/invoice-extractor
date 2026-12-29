@@ -84,7 +84,7 @@ _TOTAL_LABELS = (
     re.compile(r"^\s*(?:grand total|invoice total|total amount)\b", re.IGNORECASE),
     re.compile(r"^\s*total(?! due)\b", re.IGNORECASE),
     re.compile(r"^\s*total due\b", re.IGNORECASE),
-    re.compile(r"^\s*(?:amount (?:due|payable)|net payable)\b", re.IGNORECASE),
+    re.compile(r"^\s*(?:amount (?:due|payable|to pay|to be paid)|net payable)\b", re.IGNORECASE),
     re.compile(r"^\s*balance due\b", re.IGNORECASE),
 )
 _PLAIN_TOTAL = 1  #: rank of a line that just says "Total"

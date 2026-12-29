@@ -11,6 +11,7 @@ model, no network access and no runtime dependency for text files.
 
 **Documentation:** [tutorial](docs/tutorial.md) (five minutes, bundled files only) ·
 [reference](docs/reference.md) (every option, exit code and limit) ·
+[integration](docs/integration.md) (running it from another program) ·
 [formats](docs/formats.md) (what is recognised) ·
 [accuracy](docs/accuracy.md) ·
 [troubleshooting](docs/troubleshooting.md) ·
@@ -60,7 +61,7 @@ and install the file:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Linux/macOS: source .venv/bin/activate
-pip install invoice_extractor-0.3.0-py3-none-any.whl
+pip install invoice_extractor-0.4.0-py3-none-any.whl
 pip install pdfplumber           # only if you want to read PDFs
 ```
 
@@ -89,12 +90,13 @@ python -m invoice_extractor <file-or-dir>      # the same, without the console s
 | Option | Meaning |
 | --- | --- |
 | `--format json\|csv` | Output format (default `json`) |
+| `--json` | One JSON object for another program: `schema_version`, the invoices and the files that failed. Exit status 3 when only some files could be read, 4 when none could |
 | `-o`, `--out FILE` | Write to a file instead of stdout |
 | `--dayfirst` | Read ambiguous dates like `03/04/2026` as day/month (default month/day) |
 | `--strict` | Exit with status 1 if any invoice has warnings or any file was skipped |
 | `--max-bytes N` | Skip files whose text is larger than N bytes (default 2000000; 0 for no limit) |
 | `--quiet` | Do not print warnings or the summary line to stderr |
-| `--schema` | Print the JSON Schema of the JSON output and exit |
+| `--schema` | Print the JSON Schema of the JSON output and exit (with `--json`: of the `--json` object) |
 | `--version`, `-h`, `--help` | Print the version or the help and exit |
 
 Given a directory, every `.txt`, `.text` and `.pdf` file directly inside it is
@@ -194,30 +196,47 @@ output is published as a JSON Schema in
 [`schema/invoice.schema.json`](schema/invoice.schema.json)
 (`invoice-extract --schema` prints it).
 
+### Use from another program
+
+`invoice-extract <file-or-folder> --json` writes one JSON object to standard
+output and nothing else: a `schema_version`, the invoices with their
+warnings, and a list of the files that could not be read, each with a reason.
+One unreadable file does not stop the rest; the exit status is then 3. From
+Python, `from invoice_extractor import extract_path` returns the same. The
+shape, the exit codes and real examples are in
+[docs/integration.md](docs/integration.md).
+
 ## Measured accuracy
 
-Two labelled sets are bundled, both synthetic and both written alongside the
-tool by the same author. Neither is an estimate of accuracy on real invoices,
+Three labelled sets are bundled, all synthetic and all written alongside the
+tool by the same author. None is an estimate of accuracy on real invoices,
 which has not been measured and will be lower.
 
 | Set | Samples | Fields correct | Samples fully correct |
 | --- | --- | --- | --- |
 | Main set, version 0.2.0 (before this round's fixes) | 33 | 485 of 495 (98.0%) | 25 of 33 |
 | Main set, version 0.3.0 (after them) | 33 | 495 of 495 (100.0%) | 33 of 33 |
-| Held-out set, version 0.3.0 | 8 | 116 of 120 (96.7%) | 5 of 8 |
+| First held-out set, versions 0.3.0 and 0.4.0 | 8 | 116 of 120 (96.7%) | 5 of 8 |
+| Second held-out set, first score with the 0.3.0 code | 20 | 297 of 300 (99.0%) | 18 of 20 |
+| Second held-out set after the fixes it led to (not independent) | 20 | 300 of 300 (100.0%) | 20 of 20 |
 
 The main set covers US, European and Indian formats, credit notes, tables over
 two and three pages, several tax lines, discounts, round-off lines and
 currencies without decimals. Its 100% is a tuned number: ten wrong fields led
 to nine fixes in 0.3.0, so it only shows that those layouts work now and will
-catch a regression. The held-out set was written after the fixes and nothing
-was changed because of it; 96.7% over eight invoices is the more honest figure,
-and eight is a small sample. Per-field numbers, what each set contains and the
-four fields that are still wrong are in [docs/accuracy.md](docs/accuracy.md).
+catch a regression. The two held-out sets are the honest figures: each was
+written and labelled before the extractor was run on it and scored once. The
+first (96.7%) has never been fixed towards. The second (99.0% on the first
+score) then led to two fixes, so its 100% is tuned as well. Both are small,
+and both were written by the tool's author within what the documentation says
+is supported, so they are easier than invoices from a stranger. Per-field
+numbers, what each set contains and what is still wrong are in
+[docs/accuracy.md](docs/accuracy.md).
 
 ```bash
-python scripts/measure_accuracy.py            # main set
-python scripts/measure_accuracy.py --holdout  # held-out set
+python scripts/measure_accuracy.py             # main set
+python scripts/measure_accuracy.py --holdout   # first held-out set
+python scripts/measure_accuracy.py --holdout2  # second held-out set
 ```
 
 ## Tests
@@ -255,6 +274,14 @@ that matter most:
   2 MB unless told otherwise.
 - In JSON, amounts are floats, exact up to 15 significant digits. In CSV and
   in the library they are exact decimals.
+
+## Stability
+
+This tool stays at 0.x; no 1.0 is planned. Within 0.4.x the JSON written by
+`--json`, the exit codes and the library entry points described in
+[docs/integration.md](docs/integration.md#stability) will not change (keys
+may be added). Everything else may: above all the values extracted from a
+given file, which every fix changes, and the wording of warnings.
 
 ## Roadmap
 

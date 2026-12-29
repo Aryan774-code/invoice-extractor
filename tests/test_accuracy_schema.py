@@ -39,6 +39,7 @@ def test_every_sample_has_an_expected_answer_and_the_other_way_round() -> None:
     for folder, expected_dir, least in (
         (accuracy.INVOICES, accuracy.EXPECTED, 30),
         (accuracy.HOLDOUT_INVOICES, accuracy.HOLDOUT_EXPECTED, 8),
+        (accuracy.HOLDOUT2_INVOICES, accuracy.HOLDOUT2_EXPECTED, 20),
     ):
         invoices = {path.stem for path in folder.glob("*.txt")}
         expected = {path.stem for path in expected_dir.glob("*.json")}
@@ -79,6 +80,25 @@ def test_accuracy_over_the_held_out_samples() -> None:
     }, report.to_text()
 
 
+def test_second_held_out_set_first_score_and_now() -> None:
+    """Its first score is a recorded fact; since the fixes it led to, it is a regression set."""
+    first = json.loads((accuracy.HOLDOUT2_EXPECTED.parent / "first-score-0.3.0.json").read_text(encoding="utf-8"))
+    assert (first["fields_correct"], first["fields_total"], first["samples_fully_correct"]) == (297, 300, 18)
+    assert first["wrong"] == {
+        "fjordline-FL-20261187.txt": ["currency", "total"],
+        "lindenhof-GS-2026-0077.txt": ["currency"],
+    }
+    report = accuracy.measure(accuracy.HOLDOUT2_INVOICES, accuracy.HOLDOUT2_EXPECTED, "second held-out")
+    assert len(report.samples) == first["samples"] == 20
+    assert {sample: fields for sample, fields in report.wrong.items() if fields} == {}, report.to_text()
+    assert accuracy.main(["--holdout2"]) == 0
+    for name in ("README.md", "docs/accuracy.md"):
+        text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+        assert "297 of 300 (99.0%)" in text and "18 of 20" in text, name
+        assert f"{report.correct} of {report.total} (100.0%)" in text and "20 of 20" in text, name
+        assert "not independent" in text, name
+
+
 def test_documents_state_the_measured_numbers() -> None:
     main_set = accuracy.measure()
     held_out = accuracy.measure(accuracy.HOLDOUT_INVOICES, accuracy.HOLDOUT_EXPECTED, "held-out")
@@ -117,8 +137,11 @@ def _check(value: Any, schema: dict[str, Any], root: dict[str, Any], where: str 
     if "$ref" in schema:
         schema = root["$defs"][schema["$ref"].rsplit("/", 1)[1]]
     types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
-    kinds = {"string": str, "number": (int, float), "boolean": bool, "null": type(None), "array": list, "object": dict}
+    kinds = {"string": str, "number": (int, float), "integer": int, "boolean": bool, "null": type(None)}
+    kinds |= {"array": list, "object": dict}
     assert any(isinstance(value, kinds[name]) for name in types), f"{where}: {value!r} is not {types}"
+    if "minimum" in schema and not isinstance(value, bool):
+        assert value >= schema["minimum"], where
     assert not (isinstance(value, bool) and "boolean" not in types), f"{where}: {value!r} is not {types}"
     if "enum" in schema:
         assert value in schema["enum"], where
