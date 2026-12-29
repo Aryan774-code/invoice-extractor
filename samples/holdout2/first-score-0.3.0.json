@@ -1,0 +1,34 @@
+{
+  "set": "second held-out",
+  "samples": 20,
+  "fields_per_sample": 15,
+  "fields_correct": 297,
+  "fields_total": 300,
+  "samples_fully_correct": 18,
+  "per_field": {
+    "document_type": 20,
+    "invoice_number": 20,
+    "invoice_date": 20,
+    "due_date": 20,
+    "vendor": 20,
+    "customer": 20,
+    "currency": 18,
+    "subtotal": 20,
+    "discount": 20,
+    "shipping": 20,
+    "tax": 20,
+    "rounding": 20,
+    "total": 19,
+    "line_items": 20,
+    "taxes": 20
+  },
+  "wrong": {
+    "fjordline-FL-20261187.txt": [
+      "currency",
+      "total"
+    ],
+    "lindenhof-GS-2026-0077.txt": [
+      "currency"
+    ]
+  }
+}

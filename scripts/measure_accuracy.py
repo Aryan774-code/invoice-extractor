@@ -6,12 +6,15 @@ compares it field by field, and prints how many fields were right.
 
     python scripts/measure_accuracy.py            # table for the main set
     python scripts/measure_accuracy.py --holdout  # the held-out set in samples/holdout
+    python scripts/measure_accuracy.py --holdout2 # the second held-out set in samples/holdout2
     python scripts/measure_accuracy.py --json     # the same numbers as JSON
 
 The main set was used to find and fix bugs, so its score says that the
 documented layouts still work. The held-out set was written after those fixes
-and nothing was changed because of it. Both are synthetic and were written
-alongside the tool; neither is an estimate of accuracy on real-world invoices.
+and nothing was changed because of it. The second held-out set was scored once
+before anything was changed (samples/holdout2/first-score-0.3.0.json) and then
+led to fixes, so it is a regression set now. All are synthetic and were written
+alongside the tool; none is an estimate of accuracy on real-world invoices.
 """
 
 from __future__ import annotations
