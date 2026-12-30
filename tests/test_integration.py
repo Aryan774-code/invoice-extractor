@@ -393,13 +393,13 @@ def test_the_page_documents_every_exit_code_key_kind_and_status() -> None:
         assert f"`{name}`" in PAGE, name
     for name in schema["$defs"]["summary"]["properties"]:
         assert f"`{name}`" in keys, name
-    assert "## Stability" in PAGE and "0.4.x" in PAGE
+    assert "## Stability" in PAGE and "0.5.x" in PAGE
 
 
 def test_readme_has_a_stability_section_that_points_at_the_contract() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme[readme.index("## Stability") :].split("\n## ")[0]
-    assert "0.x" in section and "0.4.x" in section and "docs/integration.md" in section
+    assert "0.x" in section and "0.5.x" in section and "docs/integration.md" in section
 
 
 def test_both_command_names_are_installed_by_the_package() -> None:

@@ -447,7 +447,7 @@ def test_feature_page_shows_what_the_tool_prints(tmp_path: Path, capsys: pytest.
     assert capsys.readouterr().err in blocks
     for key in WITHHOLDING_KEYS:
         assert f"| `{key}` |" in page
-    for name in ("docs/features/withholding.md", "changes/withholding.md"):
+    for name in ("docs/features/withholding.md", "CHANGELOG.md"):
         text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
         assert "139 of 168" in text or "139 of their 168" in text
 

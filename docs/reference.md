@@ -84,6 +84,12 @@ value that was not found is `null`. Line items always have `description`,
 `discount_rate_percent`, `tax` and `tax_rate_percent` appear only when the
 table has such a column and the row has a value.
 
+Six more keys (`withholding`, `withholding_rate_percent`, `withholding_label`,
+`withholding_base`, `amount_payable`, `reverse_charge`) appear, all together,
+only when the document has a withholding line or a reverse-charge note. See
+[features/withholding.md](features/withholding.md). The CSV output does not
+have them.
+
 With `--json` the output is one object that holds these invoices under
 `invoices`, with a `schema_version`, a `status` and the list of `failures`;
 it is described by [`schema/batch.schema.json`](../schema/batch.schema.json)

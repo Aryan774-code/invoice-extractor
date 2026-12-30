@@ -76,6 +76,14 @@ or `.pdf`), `pdf_support_missing` and `processing_error` (the extractor failed
 on the text; please report it). `reason` and `error` are sentences for people
 and their wording may change; branch on `kind`, `status` and the exit code.
 
+An invoice with a withholding line (such as TDS) or a reverse-charge note has
+six more keys: `withholding`, `withholding_rate_percent`, `withholding_label`,
+`withholding_base`, `amount_payable` and `reverse_charge`. They are present all
+together or not at all, so read them with a default. `total` can be before or
+after the withholding; to pay an invoice, use `amount_payable` when it is a
+number. Their meaning is in
+[features/withholding.md](features/withholding.md).
+
 There is no confidence score. What the extractor is unsure about is in each
 invoice's `warnings`: a field that was not found is `null` and named there,
 and sums that do not add up or numbers that can be read in two ways are
@@ -100,7 +108,7 @@ $ invoice-extract samples/batch/saltbush-SB-0098.txt --json
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.4.0",
+  "tool_version": "0.5.0",
   "status": "ok",
   "input": "samples/batch/saltbush-SB-0098.txt",
   "summary": {
@@ -175,7 +183,7 @@ invoice-extract: redwood-RW-88-B.txt: skipped (the file is 1,501 bytes; the limi
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.4.0",
+  "tool_version": "0.5.0",
   "status": "partial",
   "input": "samples/batch",
   "summary": {
@@ -254,7 +262,7 @@ invoice-extract: error: No such file or directory: samples/missing
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.4.0",
+  "tool_version": "0.5.0",
   "status": "error",
   "input": "samples/missing",
   "summary": {
@@ -314,7 +322,7 @@ redwood-RW-88-B.txt too_large the file is 1,501 bytes; the limit is 1,000 bytes
 
 ## Stability
 
-The tool stays at 0.x. Within 0.4.x these will not change:
+The tool stays at 0.x. Within 0.5.x these will not change:
 
 - the command line above: the `--json` flag and the two command names;
 - the exit codes `0` to `4` and their meaning with `--json`, and `0` to `2`

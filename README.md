@@ -41,6 +41,7 @@ instead of being silently guessed.
 | `taxes`, `tax`, `tax_rate_percent` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `Sales Tax`, `Consumption tax`, ...) with label, rate and amount; their sum; the rate if there is one line |
 | `tax_inclusive` | `true` when a tax line says the tax is already in the total (`VAT included`, `of which VAT`) |
 | `rounding` | A `Round off` or `Rounding` line, with its sign |
+| `withholding`, `amount_payable`, `reverse_charge` and three more | Tax the customer keeps back (`TDS`, `Withholding tax`, `WHT`) and reverse-charge notes; only present when the document has one. See [withholding](docs/features/withholding.md) |
 | `warnings` | Everything that is missing, ambiguous or does not add up |
 
 Numbers may be written `1,234.56`, `1.234,56`, `1 234,56`, `1'234.56` or
@@ -61,7 +62,7 @@ and install the file:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Linux/macOS: source .venv/bin/activate
-pip install invoice_extractor-0.4.0-py3-none-any.whl
+pip install invoice_extractor-0.5.0-py3-none-any.whl
 pip install pdfplumber           # only if you want to read PDFs
 ```
 
@@ -216,7 +217,7 @@ which has not been measured and will be lower.
 | --- | --- | --- | --- |
 | Main set, version 0.2.0 (before this round's fixes) | 33 | 485 of 495 (98.0%) | 25 of 33 |
 | Main set, version 0.3.0 (after them) | 33 | 495 of 495 (100.0%) | 33 of 33 |
-| First held-out set, versions 0.3.0 and 0.4.0 | 8 | 116 of 120 (96.7%) | 5 of 8 |
+| First held-out set, versions 0.3.0 to 0.5.0 | 8 | 116 of 120 (96.7%) | 5 of 8 |
 | Second held-out set, first score with the 0.3.0 code | 20 | 297 of 300 (99.0%) | 18 of 20 |
 | Second held-out set after the fixes it led to (not independent) | 20 | 300 of 300 (100.0%) | 20 of 20 |
 
@@ -267,7 +268,8 @@ that matter most:
 - Nothing has been measured on real documents. Unusual layouts will be missed
   or partly extracted. Check the warnings and the output before relying on it.
 - English labels only. One invoice per file. No OCR: scanned PDFs yield no text.
-- Withholding tax is not read, so such invoices get a "totals do not add up" warning.
+- Withholding tax and reverse-charge notes are read in English only, and have not
+  been measured on independent samples.
 - Item tables need a header line with names the parser knows.
 - Time grows in step with the size of the file, about 1.5 to 3 seconds per
   megabyte of dense table rows on a laptop; the command line skips files over
@@ -277,7 +279,7 @@ that matter most:
 
 ## Stability
 
-This tool stays at 0.x; no 1.0 is planned. Within 0.4.x the JSON written by
+This tool stays at 0.x; no 1.0 is planned. Within 0.5.x the JSON written by
 `--json`, the exit codes and the library entry points described in
 [docs/integration.md](docs/integration.md#stability) will not change (keys
 may be added). Everything else may: above all the values extracted from a
