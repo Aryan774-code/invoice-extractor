@@ -210,6 +210,48 @@
             "type": "string"
           },
           "description": "Everything that was not found, was doubtful, or does not add up."
+        },
+        "withholding": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Tax the customer keeps back (TDS, withholding tax), without a sign. Only present, with the other five, when the document has a withholding line or a reverse-charge note."
+        },
+        "withholding_rate_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Its rate, when there is exactly one withholding line. Only present, with the other five, when the document has a withholding line or a reverse-charge note."
+        },
+        "withholding_label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its name as written; several names are joined with \" + \". Only present, with the other five, when the document has a withholding line or a reverse-charge note."
+        },
+        "withholding_base": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The amount it was computed on, when the line states it. Only present, with the other five, when the document has a withholding line or a reverse-charge note."
+        },
+        "amount_payable": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "What the document says is left to pay after the withholding: a line such as \"Net payable\", or the total itself when the withholding is taken off above it. Only present, with the other five, when the document has a withholding line or a reverse-charge note."
+        },
+        "reverse_charge": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True when a note says the customer accounts for the tax, false when the document says that does not apply, null when it says neither. Only present, with the other five, when the document has a withholding line or a reverse-charge note."
         }
       },
       "required": [

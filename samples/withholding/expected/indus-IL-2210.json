@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "IL-2210",
+  "invoice_date": "2026-09-17",
+  "due_date": null,
+  "vendor": "Indus Line Logistics (Pvt.) Ltd.",
+  "customer": "Chenab Grain Traders",
+  "currency": "PKR",
+  "subtotal": 102500.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 16400.0,
+  "rounding": null,
+  "total": 118900.0,
+  "line_items": [
+    {
+      "description": "Truck hire, Karachi-Lahore",
+      "quantity": 2,
+      "unit_price": 48000.0,
+      "amount": 96000.0
+    },
+    {
+      "description": "Loading crew",
+      "quantity": 1,
+      "unit_price": 6500.0,
+      "amount": 6500.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "Sales Tax",
+      "rate_percent": 16,
+      "amount": 16400.0
+    }
+  ],
+  "withholding": 8405.0,
+  "withholding_rate_percent": null,
+  "withholding_label": "WHT + Sales tax withheld",
+  "withholding_base": null,
+  "amount_payable": 110495.0,
+  "reverse_charge": null
+}

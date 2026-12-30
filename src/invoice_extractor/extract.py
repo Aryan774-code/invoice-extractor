@@ -25,6 +25,7 @@ from invoice_extractor.items import RULE_LINE, find_line_items
 from invoice_extractor.models import Invoice
 from invoice_extractor.totals import find_totals
 from invoice_extractor.validate import validate_invoice
+from invoice_extractor.withholding import read_withholding
 
 #: Longer runs of spaces are shortened to this, and longer lines are cut.
 MAX_GAP = 60
@@ -255,6 +256,7 @@ def extract_invoice(
     table_lines = [line.rstrip() for line in marked.split("\n")]
     invoice.line_items, item_lines = find_line_items(table_lines, style, invoice.warnings)
     rest = [line for index, line in enumerate(table_lines) if index not in item_lines and line != PAGE_MARK]
+    rest = read_withholding(table_lines, rest, invoice, style)
     find_totals(rest, invoice, style)
     invoice.warnings.extend(validate_invoice(invoice, today=today))
     return invoice

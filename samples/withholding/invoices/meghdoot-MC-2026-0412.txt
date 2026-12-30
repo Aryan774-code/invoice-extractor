@@ -1,0 +1,27 @@
+Meghdoot Consulting LLP
+4th Floor, Example Towers, Baner Road, Pune 411000
+GSTIN: 27AAAAA0000A1Z5
+
+TAX INVOICE
+
+Invoice No.    : MC/2026/0412
+Invoice Date   : 14-Nov-2026
+Due Date       : 14-Dec-2026
+Reverse Charge : No
+
+Bill To:
+Varuna Textiles Pvt. Ltd.
+Plot 9, Example Industrial Estate, Surat 395000
+
+Sl No  Description                      SAC      Qty       Rate        Amount
+1      Process audit, weaving unit     998311      1   85,000.00     85,000.00
+2      Training workshop (per day)     998311      3   12,500.00     37,500.00
+
+Taxable Value                                                     1,22,500.00
+Add: CGST @ 9%                                                      11,025.00
+Add: SGST @ 9%                                                      11,025.00
+Invoice Total                                                 Rs. 1,44,550.00
+Less: TDS u/s 194J @ 10%                                            12,250.00
+Net Payable                                                   Rs. 1,32,300.00
+
+Amount in words: Rupees One Lakh Thirty Two Thousand Three Hundred only

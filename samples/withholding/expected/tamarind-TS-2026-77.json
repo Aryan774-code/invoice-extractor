@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "TS/2026/77",
+  "invoice_date": "2026-12-05",
+  "due_date": null,
+  "vendor": "Tamarind Legal Associates",
+  "customer": "Coromandel Freight Lines Pvt. Ltd.",
+  "currency": "INR",
+  "subtotal": null,
+  "discount": null,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 55000.0,
+  "line_items": [
+    {
+      "description": "Contract drafting",
+      "quantity": 1,
+      "unit_price": 40000.0,
+      "amount": 40000.0
+    },
+    {
+      "description": "Court appearance (per hearing)",
+      "quantity": 2,
+      "unit_price": 7500.0,
+      "amount": 15000.0
+    }
+  ],
+  "taxes": [],
+  "withholding": 5500.0,
+  "withholding_rate_percent": 10,
+  "withholding_label": "TDS",
+  "withholding_base": 55000.0,
+  "amount_payable": 49500.0,
+  "reverse_charge": true
+}

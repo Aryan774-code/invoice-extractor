@@ -1,0 +1,20 @@
+Larchmont Design Studio
+220 Example Avenue, Suite 5, Portland, OR
+
+INVOICE
+
+Invoice #: LD-7730
+Invoice Date: November 20, 2026
+Due Date: December 20, 2026
+
+Bill To: Pellucid Media Group
+
+Description                       Qty      Rate      Amount
+Brand guidelines, revision         12    $95.00   $1,140.00
+Icon set (40 icons)                 1   $860.00     $860.00
+
+Subtotal                                          $2,000.00
+Backup withholding (24%)                           -$480.00
+Total                                             $1,520.00
+
+No taxpayer identification number was on file for this payment.

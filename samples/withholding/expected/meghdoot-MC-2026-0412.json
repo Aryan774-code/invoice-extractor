@@ -1,0 +1,47 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "MC/2026/0412",
+  "invoice_date": "2026-11-14",
+  "due_date": "2026-12-14",
+  "vendor": "Meghdoot Consulting LLP",
+  "customer": "Varuna Textiles Pvt. Ltd.",
+  "currency": "INR",
+  "subtotal": 122500.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 22050.0,
+  "rounding": null,
+  "total": 144550.0,
+  "line_items": [
+    {
+      "description": "Process audit, weaving unit",
+      "quantity": 1,
+      "unit_price": 85000.0,
+      "amount": 85000.0
+    },
+    {
+      "description": "Training workshop (per day)",
+      "quantity": 3,
+      "unit_price": 12500.0,
+      "amount": 37500.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "CGST",
+      "rate_percent": 9,
+      "amount": 11025.0
+    },
+    {
+      "label": "SGST",
+      "rate_percent": 9,
+      "amount": 11025.0
+    }
+  ],
+  "withholding": 12250.0,
+  "withholding_rate_percent": 10,
+  "withholding_label": "TDS",
+  "withholding_base": null,
+  "amount_payable": 132300.0,
+  "reverse_charge": false
+}

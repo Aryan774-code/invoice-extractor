@@ -139,8 +139,9 @@ file or folder ──> reader.py ──> text ──> extract.py ──> Invoice
   text columns without clear gaps, are then reported rather than resolved.
 - In a table with only a description and an amount, an item that starts with a
   word such as "Delivery" or "Discount" is taken for that totals line.
-- Only one invoice per file. Withholding tax is not read, so such invoices get
-  a "totals do not add up" warning.
+- Only one invoice per file.
+- Withholding tax and reverse-charge notes are read in English only; what is
+  and is not recognised is in [features/withholding.md](features/withholding.md).
 - A table that continues on another page is only joined when its header line is
   repeated there. Without a repeated header, page footers and headings inside
   the table are reported as rows that could not be parsed.

@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "QS-4418",
+  "invoice_date": "2026-12-02",
+  "due_date": "2026-12-16",
+  "vendor": "Quayside Translation Services",
+  "customer": "Meridian Export Council",
+  "currency": "AUD",
+  "subtotal": 2000.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 200.0,
+  "rounding": null,
+  "total": 2200.0,
+  "line_items": [
+    {
+      "description": "Document translation (per page)",
+      "quantity": 60,
+      "unit_price": 32.0,
+      "amount": 1920.0
+    },
+    {
+      "description": "Certification fee",
+      "quantity": 1,
+      "unit_price": 80.0,
+      "amount": 80.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "GST",
+      "rate_percent": 10,
+      "amount": 200.0
+    }
+  ],
+  "withholding": 940.0,
+  "withholding_rate_percent": 47,
+  "withholding_label": "Tax withheld",
+  "withholding_base": null,
+  "amount_payable": 1260.0,
+  "reverse_charge": null
+}

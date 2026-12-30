@@ -1,0 +1,20 @@
+Quayside Translation Services
+18 Example Wharf Road, Fremantle WA
+
+TAX INVOICE
+
+Invoice number: QS-4418
+Issue date: 2 December 2026
+Payment due: 16 December 2026
+
+Client: Meridian Export Council
+
+Description                          Qty   Unit Price     Amount
+Document translation (per page)       60        32.00   1,920.00
+Certification fee                      1        80.00      80.00
+
+Subtotal                                                2,000.00
+GST 10%                                                   200.00
+Total                                              AUD 2,200.00
+Tax withheld (no ABN quoted, 47%)                        (940.00)
+Amount due                                         AUD 1,260.00

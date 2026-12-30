@@ -1,0 +1,21 @@
+Stonegate Scaffolding Ltd
+Unit 7, Example Trading Estate, Leeds
+
+INVOICE
+
+Invoice No: SG-1054
+Invoice Date: 12 November 2026
+Due Date: 12 December 2026
+
+Bill To:
+Harrowfield Construction Ltd
+
+Description                      Qty   Unit Price      Amount
+Scaffold hire, 4 weeks             4       450.00    1,800.00
+Erection and dismantling           1       700.00      700.00
+
+Subtotal                                             2,500.00
+VAT @ 20% (reverse charge, not added)                  500.00
+Total due                                           £2,500.00
+
+Reverse charge: customer to pay the VAT to HMRC.

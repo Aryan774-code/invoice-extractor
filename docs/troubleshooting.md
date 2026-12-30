@@ -60,7 +60,8 @@ date is written `12/05/2026`. If your invoices put the day first, add
 
 **`totals do not add up: ...`.** The message shows the sum it tried. Either
 the invoice is wrong, or a line was missed: compare the parts in the message
-with the invoice. Common causes are a withholding tax (not supported), a
+with the invoice. Common causes are a withholding line written in a way the tool does not
+know (see [features/withholding.md](features/withholding.md)), a
 discount line that does not start with "Discount", or a tax line with a name
 the tool does not know.
 

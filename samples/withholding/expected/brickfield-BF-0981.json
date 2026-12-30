@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "BF-0981",
+  "invoice_date": "2026-10-03",
+  "due_date": null,
+  "vendor": "Brickfield Civil Works",
+  "customer": "Godavari Housing Society",
+  "currency": "INR",
+  "subtotal": 34500.0,
+  "discount": null,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 33810.0,
+  "line_items": [
+    {
+      "description": "Compound wall repair, labour",
+      "quantity": 18,
+      "unit_price": 1450.0,
+      "amount": 26100.0
+    },
+    {
+      "description": "Cement and sand, supplied",
+      "quantity": 1,
+      "unit_price": 8400.0,
+      "amount": 8400.0
+    }
+  ],
+  "taxes": [],
+  "withholding": 690.0,
+  "withholding_rate_percent": 2,
+  "withholding_label": "TDS",
+  "withholding_base": null,
+  "amount_payable": 33810.0,
+  "reverse_charge": null
+}

@@ -1,0 +1,20 @@
+Brickfield Civil Works
+Shop 3, Example Market, Nashik 422000
+
+INVOICE
+
+Invoice No: BF-0981
+Date: 03-Oct-2026
+
+Bill To:
+Godavari Housing Society
+
+Description                         Qty       Rate       Amount
+Compound wall repair, labour         18   1,450.00    26,100.00
+Cement and sand, supplied             1   8,400.00     8,400.00
+
+Subtotal                                              34,500.00
+Less: TDS @ 2% (Sec. 194C)                               690.00
+Amount Payable                                    INR 33,810.00
+
+TDS certificate to be shared within the quarter.

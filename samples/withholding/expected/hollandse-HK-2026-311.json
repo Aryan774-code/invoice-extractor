@@ -1,0 +1,42 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "HK-2026-311",
+  "invoice_date": "2026-10-08",
+  "due_date": "2026-11-07",
+  "vendor": "Hollandse Kaart BV",
+  "customer": "Atelier Rivoire SARL",
+  "currency": "EUR",
+  "subtotal": 2250.0,
+  "discount": null,
+  "shipping": null,
+  "tax": 0.0,
+  "rounding": null,
+  "total": 2250.0,
+  "line_items": [
+    {
+      "description": "Map tile hosting, Q4 2026",
+      "quantity": 1,
+      "unit_price": 1800.0,
+      "amount": 1800.0
+    },
+    {
+      "description": "Custom style sheet",
+      "quantity": 1,
+      "unit_price": 450.0,
+      "amount": 450.0
+    }
+  ],
+  "taxes": [
+    {
+      "label": "VAT",
+      "rate_percent": 0,
+      "amount": 0.0
+    }
+  ],
+  "withholding": null,
+  "withholding_rate_percent": null,
+  "withholding_label": null,
+  "withholding_base": null,
+  "amount_payable": null,
+  "reverse_charge": true
+}

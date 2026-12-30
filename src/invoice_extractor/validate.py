@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from invoice_extractor.amounts import MAX_AMOUNT_DIGITS, minor_unit
 from invoice_extractor.models import Invoice, LineItem, TaxLine
+from invoice_extractor.withholding import check_withholding, other_totals
 
 #: Tolerances for a currency with cents. Sums may be off by one minor unit and
 #: anything computed from a rate by two; ``validate_invoice`` scales both to the
@@ -98,6 +99,8 @@ def _too_large(invoice: Invoice) -> list[str]:
         ("tax", invoice.tax),
         ("rounding", invoice.rounding),
         ("total", invoice.total),
+        ("withholding", invoice.withholding),
+        ("amount payable", invoice.amount_payable),
     ]
     for number, item in enumerate(invoice.line_items, start=1):
         named += [(f"line {number} amount", item.amount), (f"line {number} unit price", item.unit_price)]
@@ -259,6 +262,7 @@ def _check_sums(invoice: Invoice, unit: Decimal) -> list[str]:
         expected_total = before_tax + tax
         # Included tax is part of the total; whether the subtotal holds it too varies.
         accepted = [expected_total, before_tax] if invoice.tax_inclusive else [expected_total]
+        accepted += other_totals(invoice, accepted, before_tax)
         if all(abs(candidate - invoice.total) > unit for candidate in accepted):
             parts = [f"subtotal {_fmt(base, unit)}"]
             if invoice.discount is not None:
@@ -283,4 +287,5 @@ def _check_sums(invoice: Invoice, unit: Decimal) -> list[str]:
             # The rate applies to the amount before tax, which the base may already contain.
             bases |= {candidate - tax for candidate in bases}
         warnings.extend(_check_taxes(invoice, base, bases, shown_base, unit))
+    warnings.extend(check_withholding(invoice, None if base is None else base - discount + shipping + rounding, unit))
     return warnings

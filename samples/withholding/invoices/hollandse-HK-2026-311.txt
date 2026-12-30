@@ -1,0 +1,20 @@
+Hollandse Kaart BV
+Voorbeeldstraat 12, 3500 AA Utrecht, Netherlands
+
+INVOICE
+
+Invoice number: HK-2026-311
+Invoice date:   2026-10-08
+Due date:       2026-11-07
+
+Customer: Atelier Rivoire SARL
+
+Description                          Qty   Unit Price      Amount
+Map tile hosting, Q4 2026              1     1,800.00    1,800.00
+Custom style sheet                     1       450.00      450.00
+
+Subtotal                                                 2,250.00
+VAT 0% (reverse charge)                                      0.00
+Total EUR                                                2,250.00
+
+Reverse charge: VAT to be accounted for by the recipient.

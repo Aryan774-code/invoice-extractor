@@ -26,6 +26,7 @@ from invoice_extractor.amounts import (
 from invoice_extractor.models import LineItem
 from invoice_extractor.totals import flatten_pipes, is_totals_line
 from invoice_extractor.validate import row_adds_up
+from invoice_extractor.withholding import is_withholding_line
 
 RULE_LINE = re.compile(r"^[\s\-=_+|.*:]+$")
 
@@ -624,7 +625,8 @@ def find_line_items(lines: list[str], style: NumberStyle, warnings: list[str]) -
         is_break = _PAGE_BREAK.match(stripped) is not None
         item = None if is_break else reader.read(stripped)
         label = flatten_pipes(stripped)
-        ends = (is_totals_line(label) or _TABLE_END.match(label) is not None) and not _is_item_despite_label(item)
+        ends = is_totals_line(label) or is_withholding_line(label) or _TABLE_END.match(label) is not None
+        ends = ends and not _is_item_despite_label(item)
         wrapped = last_row is not None and (stripped[0].islower() or _indent(line) > last_row.indent)
         if ends or is_break or (item is None and (after_gap or not wrapped)):
             resume = _repeated_header(body, position - 1, headers, last_header, reader)

@@ -1,0 +1,20 @@
+Indus Line Logistics (Pvt.) Ltd.
+Plot 44, Example Road, Karachi
+
+INVOICE
+
+Invoice No: IL-2210
+Date: 2026-09-17
+
+To: Chenab Grain Traders
+
+Item                           Qty    Unit Price       Amount
+Truck hire, Karachi-Lahore       2     48,000.00    96,000.00
+Loading crew                     1      6,500.00     6,500.00
+
+Subtotal                                           102,500.00
+Sales Tax 16%                                       16,400.00
+Total                                          PKR 118,900.00
+Less: 5% WHT                                         5,125.00
+Less: Sales tax withheld                             3,280.00
+Net amount due                                 PKR 110,495.00

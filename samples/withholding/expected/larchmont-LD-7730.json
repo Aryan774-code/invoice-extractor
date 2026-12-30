@@ -1,0 +1,36 @@
+{
+  "document_type": "invoice",
+  "invoice_number": "LD-7730",
+  "invoice_date": "2026-11-20",
+  "due_date": "2026-12-20",
+  "vendor": "Larchmont Design Studio",
+  "customer": "Pellucid Media Group",
+  "currency": "USD",
+  "subtotal": 2000.0,
+  "discount": null,
+  "shipping": null,
+  "tax": null,
+  "rounding": null,
+  "total": 1520.0,
+  "line_items": [
+    {
+      "description": "Brand guidelines, revision",
+      "quantity": 12,
+      "unit_price": 95.0,
+      "amount": 1140.0
+    },
+    {
+      "description": "Icon set (40 icons)",
+      "quantity": 1,
+      "unit_price": 860.0,
+      "amount": 860.0
+    }
+  ],
+  "taxes": [],
+  "withholding": 480.0,
+  "withholding_rate_percent": 24,
+  "withholding_label": "Backup withholding",
+  "withholding_base": null,
+  "amount_payable": 1520.0,
+  "reverse_charge": null
+}
