@@ -439,7 +439,8 @@ def test_feature_page_shows_what_the_tool_prints(tmp_path: Path, capsys: pytest.
         text = read_text_file(INVOICES / f"{name}.txt")
         printed = to_json([extract_invoice(text, source=f"{name}.txt", today=TODAY)])
         assert any(printed.endswith(block) for block in blocks), name
-    sample = read_text_file(INVOICES / "meghdoot-MC-2026-0412.txt")
+    # A Windows checkout has \r\n in the sample; the page was read with \n.
+    sample = read_text_file(INVOICES / "meghdoot-MC-2026-0412.txt").replace("\r\n", "\n")
     assert any(block in sample for block in blocks)
     wrong = tmp_path / "wrong-net.txt"
     wrong.write_text(sample.replace("Rs. 1,32,300.00", "Rs. 1,32,000.00"), encoding="utf-8", newline="\n")
