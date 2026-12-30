@@ -187,3 +187,12 @@ def test_release_workflow_reads_the_version_the_package_reports() -> None:
     found = re.search(pattern[1].replace('\\"', '"'), source)
     assert found is not None and found.group(1) == __version__
     assert 'tags: ["v*"]' in workflow and "contents: write" in workflow and "twine check" in workflow
+
+
+def test_a_release_waits_for_the_tests() -> None:
+    workflows = ROOT / ".github" / "workflows"
+    release = (workflows / "release.yml").read_text(encoding="utf-8")
+    tests = (workflows / "tests.yml").read_text(encoding="utf-8")
+    assert "  workflow_call:" in tests
+    assert "  tests:\n    uses: ./.github/workflows/tests.yml\n" in release
+    assert "  release:\n    needs: tests " in release
