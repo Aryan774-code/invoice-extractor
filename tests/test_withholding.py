@@ -192,6 +192,95 @@ def test_several_withholding_lines_add_up_and_a_repeated_one_counts_once() -> No
     assert invoice.warnings == []
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Less: TDS CGST @ 1%   10.00", "Less: TDS SGST @ 1%   10.00"),
+        ("TDS (CGST) 1%   10.00", "TDS (SGST) 1%   10.00"),
+        ("TDS on CGST   10.00", "TDS on UTGST   10.00"),
+        ("TDS u/s 194C @ 1%   10.00", "TDS u/s 194J @ 1%   10.00"),
+    ],
+)
+def test_equal_amounts_withheld_for_different_taxes_both_count(first: str, second: str) -> None:
+    body = ITEMS + f"Subtotal 1,000.00\nGST 18% 180.00\nTotal 1,180.00 INR\n{first}\n{second}\n"
+    invoice = extract(body + "Net payable 1,160.00\n")
+    assert _values(invoice) == ("20.00", None, "TDS", "1160.00")
+    assert invoice.warnings == []
+    # A summary that repeats them, or one of them without saying which, adds nothing.
+    again = extract(body + f"Net payable 1,160.00\n\nSummary\n{first}\n{second}\nTDS   10.00\n")
+    assert again.withholding == Decimal("20.00") and again.warnings == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "TDS under section 194",
+        "TDS u/s 194",
+        "TDS section 194, 195",
+        "TDS (IT Act 1961)",
+        "Withholding tax: section 1441",
+    ],
+)
+def test_the_number_of_a_section_is_not_an_amount(line: str) -> None:
+    invoice = extract(ITEMS + f"Subtotal 1,000.00\nTotal 1,000.00 USD\n{line}\n")
+    assert invoice.withholding is None and invoice.warnings == []
+
+
+def test_an_amount_after_the_number_of_a_section_is_read() -> None:
+    for line in ("TDS u/s 194   100", "TDS under section 194 @ 10%   100.00", "TDS section 194, 195: 100.00"):
+        invoice = extract(ITEMS + f"Subtotal 1,000.00\nTotal 1,000.00 USD\n{line}\n")
+        assert invoice.withholding == Decimal("100"), line
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "TDS return filing",
+        "Withholding tax advice",
+        "TDS/GST return filing",
+        "TDS & GST returns",
+        "WHT compliance review",
+        "TDS meter",
+    ],
+)
+@pytest.mark.parametrize("piped", [False, True])
+def test_an_item_named_after_a_withholding_tax_stays_in_a_table_without_quantities(name: str, piped: bool) -> None:
+    table = [("Description", "Amount"), ("Consulting", "1,000.00"), (name, "500.00"), ("Bookkeeping", "300.00")]
+    text = "".join(f"| {left} | {right} |\n" if piped else f"{left}    {right}\n" for left, right in table)
+    invoice = extract(text + "\nTotal   1,800.00 INR\n")
+    assert [(item.description, str(item.amount)) for item in invoice.line_items] == [
+        ("Consulting", "1000.00"),
+        (name, "500.00"),
+        ("Bookkeeping", "300.00"),
+    ]
+    assert invoice.withholding is None and invoice.warnings == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "TDS   100.00",
+        "Less: TDS   100.00",
+        "TDS @ 10%   100.00",
+        "TDS u/s 194J   100.00",
+        "TDS 194IA   100.00",
+        "TDS on professional fees   100.00",
+        "TDS deducted by customer   100.00",
+        "TDS (October)   100.00",
+        "TDS amount   100.00",
+        "Withholding tax Nigeria 10%   100.00",
+        "Less: Withholding tax Nigeria   100.00",
+        "Withholding tax Nigeria   -100.00",
+        "Income tax withheld   100.00",
+    ],
+)
+def test_a_withholding_line_still_ends_a_table_without_quantities(line: str) -> None:
+    invoice = extract(f"Description    Amount\nConsulting    1,000.00\n{line}\nTotal   900.00 INR\n")
+    assert [item.description for item in invoice.line_items] == ["Consulting"]
+    assert invoice.withholding == Decimal("100.00") and invoice.amount_payable == Decimal("900.00")
+    assert invoice.warnings == []
+
+
 def test_the_base_stated_on_the_line_is_kept_and_checked() -> None:
     body = ITEMS + "Subtotal 1,000.00\nTotal 1,000.00 INR\nLess: TDS @ 10% on 400.00   {}\nNet payable {}\n"
     invoice = extract(body.format("40.00", "960.00"))
@@ -318,6 +407,22 @@ def test_validate_invoice_works_on_an_invoice_built_by_hand() -> None:
         ("Reverse charge - Not applicable", False),
         ("This supply is not subject to reverse charge.", False),
         ("Reverse charge does not apply.", False),
+        # Another field may follow the answer on the same line.
+        ("Reverse Charge : No        Place of Supply : Delhi", False),
+        ("Reverse Charge: N    State Code: 07", False),
+        ("Reverse Charge : No\tPlace of Supply : Delhi", False),
+        ("| Reverse Charge | No | Place of Supply | Delhi |", False),
+        ("Reverse Charge: No Place of Supply: Delhi", False),
+        ("Reverse Charge: No, GSTIN 07AAACB1234C1Z5", False),
+        ("Reverse charge: No. VAT is charged at the standard rate.", False),
+        ("Reverse Charge : N/A       Place of Supply : Delhi", False),
+        ("Whether tax is payable on reverse charge basis: No", False),
+        ("Whether the tax is payable on reverse charge basis (Yes/No) : No    E-way Bill: 12", False),
+        ("Reverse Charge : Yes       Place of Supply : Delhi", True),
+        ("Place of Supply : Delhi    Reverse Charge : Y    State Code : 07", True),
+        # "No" that belongs to the next word is not an answer.
+        ("Reverse charge: No VAT charged, customer to account for it", True),
+        ("Reverse charge: No VAT charged: see Article 196", True),
         ("Thank you for your business.", None),
         ("Battery charge reversed on request", None),
         ("Our RCMP liaison will call", None),
@@ -357,6 +462,14 @@ def test_tax_shown_for_information_under_reverse_charge_is_not_added() -> None:
         "reverse charge is noted, but tax 200.00 is added to the total"
     ]
     assert extract(body.format("1,200.00", "Reverse charge: No")).warnings == []
+
+
+def test_an_answer_followed_by_another_field_does_not_hide_a_wrong_total() -> None:
+    body = ITEMS + "Subtotal 1,000.00\nGST 18% 180.00\nTotal {} INR\nReverse Charge : No      Place of Supply : Delhi\n"
+    assert extract(body.format("1,180.00")).warnings == []
+    assert extract(body.format("1,000.00")).warnings == [
+        "totals do not add up: subtotal 1000.00 + tax 180.00 = 1180.00, but the total is 1000.00"
+    ]
 
 
 def test_reverse_charge_and_withholding_together() -> None:

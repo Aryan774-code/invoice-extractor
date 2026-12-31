@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.1 - 2026-12-31
+
+Corrections to the withholding and reverse-charge reading added in 0.5.0. An
+invoice that mentions neither gives the same output as before.
+
+### Fixed
+
+- **`Reverse Charge : No      Place of Supply : Delhi` was read as "applies".**
+  An answer was only seen at the end of the line. It may now be followed by a
+  column gap, punctuation or the label of another field, and "on reverse charge
+  basis: No" is understood. The wrong reading also hid "totals do not add up"
+  when the total was short by exactly the tax.
+- **Two equal withholding lines for different taxes were counted once.**
+  `TDS CGST 10.00` and `TDS SGST 10.00` are 20.00 withheld, not 10.00. The same
+  holds for two sections of the law (`194C`, `194J`). A line that is repeated
+  in a summary still counts once.
+- **An item such as "TDS return filing" or "Withholding tax advice" ended an
+  item table without quantities**, so it became a withholding and the rows below
+  it were lost. 0.4.0 read such tables correctly.
+- **The number of a section was read as an amount**: `TDS under section 194`
+  gave 194 withheld.
+
 ## 0.5.0 - 2026-12-31
 
 Withholding tax (such as TDS) and reverse-charge notes are read.

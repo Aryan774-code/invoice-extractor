@@ -56,6 +56,29 @@ _GAP = re.compile(r"(?:\s{2,}|\t|[:=]\s*)$")
 _WORD = re.compile(r"[A-Za-z]{2,}")
 #: ... or only a few words ("u/s 194J", "on 55,000.00"); a sentence is not a totals line.
 _WORDS_WITH_GAP, _WORDS_WITHOUT = 6, 3
+#: "u/s 194", "under sections 194, 195", "Act 1961": the number of a law, not an amount.
+_LAW_REFERENCE = re.compile(
+    r"(?:\bu\s?/\s?s\b\.?|\b(?:under|sections?|secs?|articles?|rules?|act)\b\.?|\u00a7)[\s:,]*"
+    r"(?:\d+[A-Za-z]{0,3}\s*(?:[,/&]|and\b)\s*)*$",
+    re.IGNORECASE,
+)
+#: How far before a number it is looked for, so that a line full of numbers stays cheap.
+_LAW_REFERENCE_LENGTH = 60
+#: What tells two withholding lines with the same name and amount apart: the
+#: tax it is for (half CGST, half SGST) or the section of the law.
+_PART = re.compile(r"\b(?:(?:[csi]|ut)gst|cess|surcharge|19\d[A-Z]{0,2})\b", re.IGNORECASE)
+
+#: In an item table without quantities: "TDS return filing  500.00" is a
+#: service, "TDS on professional fees  500.00" is not. A line that is marked as
+#: a deduction, or whose first telling word belongs to a withholding, is none.
+_DEDUCTED = re.compile(r"^\s*(?:less|deduct|minus)\b|^\s*(?:\(\s*-\s*\)|-)|%", re.IGNORECASE)
+_BRACKETS = re.compile(r"\([^()]*\)")
+_WHOLE_WORD = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{2,}(?![A-Za-z0-9])")
+_OTHER_TAXES = frozenset("tax taxes vat gst cgst sgst igst utgst tcs tds and".split())
+_WITHHOLDING_WORDS = frozenset(
+    "on of at as by for from in to under per section sections sec act rule amount amt value rate base basis"
+    " deducted deductible deduction withheld applicable payable receivable recoverable".split()
+)
 _AFTER_AMOUNT = re.compile(r"^[\s).,;*/-]*(?:only\b)?[\s.]*$", re.IGNORECASE)
 
 #: What is left to pay once the withholding is taken off. "Balance due" is left
@@ -78,12 +101,21 @@ _REVERSE_CHARGE = re.compile(
     re.IGNORECASE,
 )
 _YES_NO_CHOICE = re.compile(r"\(?\s*\by(?:es)?\s*/\s*no?\b\s*\)?", re.IGNORECASE)
-_FIELD_START = r"^[\s:=?\-\u2013]*(?:mechanism\s*)?(?:\(\s*rcm\s*\)\s*)?(?:applicable\s*)?[\s:=?\-\u2013]*"
+_FIELD_START = (
+    r"^[\s:=?\-\u2013]*(?:(?:mechanism|basis)\b\s*)?(?:\(\s*rcm\s*\)\s*)?(?:applicable\s*)?[\s:=?\-\u2013]*"
+)
+#: An answer ends the line, or a column gap, punctuation or the label of another
+#: field follows: "No      Place of Supply : Delhi". In "No VAT charged" it is no answer.
+_ANSWER_END = (
+    r"(?:\W*$|\s{2,}|\t|[.,;)\]](?=\s)|\s[-\u2013]\s"
+    r"|\s(?!(?:vat|gst|tax)\b)(?-i:[A-Z])[^\W\d][\w.\-]*(?:\s[\w.\-]+){0,3}\s?:)"
+)
 _ANSWER_NO = re.compile(
-    _FIELD_START + r"(?:(?:no|n|nil|none|n\s*/\s*a|false)\W*$|not\b|does\s+not\b|is\s+not\b|doesn't\b|isn't\b)",
+    _FIELD_START + rf"(?:(?:no|n|nil|none|n\s*/\s*a|false){_ANSWER_END}"
+    r"|not\b|does\s+not\b|is\s+not\b|doesn't\b|isn't\b)",
     re.IGNORECASE,
 )
-_ANSWER_YES = re.compile(_FIELD_START + r"(?:yes|y|true)\W*$", re.IGNORECASE)
+_ANSWER_YES = re.compile(_FIELD_START + rf"(?:yes|y|true){_ANSWER_END}", re.IGNORECASE)
 _DENIED_BEFORE = re.compile(r"\b(?:no|not|non|without|exempt\s+from|outside)\b[^.;]{0,30}$", re.IGNORECASE)
 
 _ONE = Decimal(1)
@@ -103,7 +135,12 @@ def _parts(line: str, style: NumberStyle) -> tuple[re.Match[str], re.Match[str],
     label = _LINE.match(prepared)
     if label is None:
         return None
-    tokens = [match for match in _totals._MONEY.finditer(prepared, label.end())]
+    tokens = [
+        match
+        for match in _totals._MONEY.finditer(prepared, label.end())
+        if _totals._HAS_CENTS.search(match.group(0))
+        or not _LAW_REFERENCE.search(prepared, max(label.end(), match.start() - _LAW_REFERENCE_LENGTH), match.start())
+    ]
     with_cents = [match for match in tokens if _totals._HAS_CENTS.search(match.group(0))]
     if not tokens:
         return None
@@ -120,16 +157,44 @@ def is_withholding_line(line: str) -> bool:
     return _parts(line, NumberStyle()) is not None
 
 
+def names_an_item(line: str) -> bool:
+    """Whether a withholding line may as well be an item, such as "TDS return filing  500.00".
+
+    Only for a row of an item table that has no quantities or unit prices;
+    anywhere else such a line is taken for a withholding.
+    """
+    parts = _parts(line, NumberStyle())
+    if parts is None or _DEDUCTED.search(line):
+        return False
+    label, token, prepared = parts
+    if "-" in token.group(0) or "(" in token.group(0):
+        return False
+    between = _BRACKETS.sub(" ", prepared[label.end() : token.start()])
+    words = (word.lower() for word in _WHOLE_WORD.findall(between))
+    telling = next((word for word in words if word not in _OTHER_TAXES), None)
+    return telling is not None and telling not in _WITHHOLDING_WORDS
+
+
 class _Lines:
-    """The withholding lines of one document; a line repeated in a summary counts once."""
+    """The withholding lines of one document; a line repeated in a summary counts once.
+
+    Two lines with the same name and amount are both counted if each says what
+    it is for and that differs: "TDS CGST  10.00" and "TDS SGST  10.00".
+    """
 
     def __init__(self) -> None:
         self.found: list[tuple[str, Decimal, Decimal | None, Decimal | None]] = []
+        self._parts: list[frozenset[str]] = []
 
-    def add(self, label: str, amount: Decimal, rate: Decimal | None, base: Decimal | None) -> None:
-        if any((known[0].lower(), known[1]) == (label.lower(), amount) for known in self.found):
-            return
+    def add(
+        self, label: str, amount: Decimal, rate: Decimal | None, base: Decimal | None, part: frozenset[str]
+    ) -> None:
+        for known, known_part in zip(self.found, self._parts, strict=True):
+            same = (known[0].lower(), known[1]) == (label.lower(), amount)
+            if same and (part <= known_part or known_part <= part):
+                return
         self.found.append((label, amount, rate, base))
+        self._parts.append(part)
 
     def store(self, invoice: Invoice) -> None:
         if not self.found:
@@ -164,6 +229,7 @@ def _read_line(line: str, style: NumberStyle, lines: _Lines, warnings: list[str]
         abs(amount),
         parse_amount(rate.group(1)) if rate else None,
         abs(stated_base) if stated_base is not None else None,
+        frozenset(part.lower() for part in _PART.findall(prepared, label.end(), token.start())),
     )
     if reading := ambiguity(token.group(0), style):
         warnings.append(f"withholding {reading}")

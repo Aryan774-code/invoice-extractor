@@ -149,7 +149,17 @@ column gap, a colon or an equals sign with up to six words, or up to three
 words without one (`TDS u/s 194J @ 10% 12,250.00`). That keeps a sentence
 such as "Withholding tax of 10% applies to all payments above 50,000.00" from
 being read as an amount. A name followed by "certificate", "no.", "ID",
-"number", "agent", "exempt" and similar is not a withholding line.
+"number", "agent", "exempt" and similar is not a withholding line, and the
+number of a section (`TDS under section 194`) is not an amount.
+
+A line repeated with the same name and amount, as in a summary, counts once.
+Lines that name different parts both count: `TDS CGST 10.00` and
+`TDS SGST 10.00`, or `TDS u/s 194C` and `TDS u/s 194J`.
+
+In an item table without quantities or unit prices, a row such as
+"TDS return filing   500.00" is an item. It is a withholding line if it says
+"Less", has a rate or a minus sign, or if the name is followed by a word such as
+"on", "under", "for" or "deducted", or by nothing.
 
 A reverse-charge note is, anywhere in the document, item rows included:
 "reverse charge", "reverse-charge", "reverse charged", `RCM` in capitals, a
@@ -158,7 +168,9 @@ the customer", or "customer is liable for the VAT". It is read as *does not
 apply* when it is answered or denied on the same line: `Reverse Charge: No`,
 `Reverse charge (Y/N): N`, "not applicable", "does not apply", "not subject to
 reverse charge". An answer (`Yes` or `No`) wins over a mention elsewhere in
-the document; the first answer counts.
+the document; the first answer counts. Another field may follow the answer on
+the line (`Reverse Charge : No      Place of Supply : Delhi`). In "Reverse
+charge: No VAT charged" the "No" belongs to the VAT and is not an answer.
 
 ## Validation
 
@@ -220,6 +232,9 @@ figures in [accuracy.md](../accuracy.md).
   also takes the payment off.
 - A withholding on part of an invoice (labour only) without a stated base gets
   a "does not match 10% of ..." warning.
+- In a table without quantities, a withholding line with none of those signs and
+  another word after its name ("WHT Nigeria   50.00") is read as an item.
+- `CGST TDS`, with the tax before the name, is not recognised; `TDS CGST` is.
 - A line in the totals area that starts with a word such as "TDS" and ends in
   an amount is taken for a withholding line whatever stands between them, if
   it is short ("TDS Logistics handling   25.00").
