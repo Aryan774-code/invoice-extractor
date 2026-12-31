@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 - 2026-12-31
 
 Corrections to the withholding and reverse-charge reading added in 0.5.0. An
 invoice that mentions neither gives the same output as before.
