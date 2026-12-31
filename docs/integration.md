@@ -108,7 +108,7 @@ $ invoice-extract samples/batch/saltbush-SB-0098.txt --json
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.5.0",
+  "tool_version": "0.5.1",
   "status": "ok",
   "input": "samples/batch/saltbush-SB-0098.txt",
   "summary": {
@@ -183,7 +183,7 @@ invoice-extract: redwood-RW-88-B.txt: skipped (the file is 1,501 bytes; the limi
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.5.0",
+  "tool_version": "0.5.1",
   "status": "partial",
   "input": "samples/batch",
   "summary": {
@@ -262,7 +262,7 @@ invoice-extract: error: No such file or directory: samples/missing
 {
   "schema_version": 1,
   "tool": "invoice-extractor",
-  "tool_version": "0.5.0",
+  "tool_version": "0.5.1",
   "status": "error",
   "input": "samples/missing",
   "summary": {
