@@ -65,4 +65,5 @@ fewer examples while you are working.
 The version lives in `src/invoice_extractor/__init__.py`. A maintainer pushes
 a tag `v<version>`; the release workflow runs the whole test workflow on
 the tag, stops if anything fails, checks that the tag matches the version, builds the wheel and sdist, and attaches them to a GitHub Release
-with that version's changelog section as the notes.
+with that version's changelog section as the notes. If that release was already
+published by hand, the workflow leaves it as it is and only adds the files it lacks.
