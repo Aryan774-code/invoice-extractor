@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.2 - 2027-01-01
+
+Corrections to the names and dates in the header. They were wrong without a
+warning in common layouts. The output of every bundled sample is unchanged.
+
+### Fixed
+
+- **Labels side by side became names.** With `From:` and `Bill To:` in one line
+  the vendor was "Bill To:", and with `Bill To:` beside `Invoice Number: ...` the
+  customer was "Invoice Number: INV-2041". The name is now looked for in the
+  column of its label, and labels are found in every column. A billing period
+  (`From: 1 November 2026   To: 30 November 2026`) is not a party.
+- **A credit note got the date of the invoice it corrects** when it named that
+  date. `Credit Note Date` comes first now, then `Date`, and a date after
+  `Original`, `Against`, `Ref` or the number of an invoice is left out.
+- **A title with an addition became the vendor**: `INVOICE INV-2041`,
+  `TAX INVOICE (ORIGINAL FOR RECIPIENT)`, `INVOICE - ORIGINAL`, `VAT INVOICE`.
+  Names such as "Invoice Masters Ltd" are still names.
+- **Some dates were not read**: with a weekday (`Friday, 15 January 2027`), with
+  `of` (`15th of January 2027`) and with a two-digit year after a month name
+  (`15 Jan 27`, `Jan 15, 27`).
+- `Invoice No: 2026 0042` was read as `2026`.
+- `Completion date`, `Check-in date` and similar labels were read as the invoice
+  date, and `Attn: Jane Doe` below `Bill To:` as the customer.
+
+### Changes to existing output
+
+- **New warnings** for a date label with something else behind it:
+  `due_date could not be read: "15 Januar 2027" is not a date in a known format` and
+  `due_date is not a date but payment terms: "Net 30"`. With `--strict` they make
+  the exit code non-zero, like every warning.
+- `CREDIT NOTE (ORIGINAL FOR RECIPIENT)` and `CREDIT NOTE - COPY` now make the
+  document a `credit_note`. It was an `invoice`.
+- `invoice_date` can now be `null`, with the warning "invoice date not found", when
+  the only date belongs to something else. Before, that date was given.
+
 ## 0.5.1 - 2026-12-31
 
 Corrections to the withholding and reverse-charge reading added in 0.5.0. An
