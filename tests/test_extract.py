@@ -229,3 +229,141 @@ def test_bom_and_newline_styles(newline: str) -> None:
     text = "\ufeff" + newline.join(["Acme Ltd", "Invoice No: 1", "Total 5.00 EUR"])
     invoice = extract_invoice(text, today=TODAY)
     assert (invoice.vendor, invoice.invoice_number, invoice.total) == ("Acme Ltd", "1", Decimal("5.00"))
+
+
+@pytest.mark.parametrize(
+    ("text", "vendor", "customer"),
+    [
+        ("From:            Bill To:\nAcme Ltd         Example Corp\n1 Road           2 Road", "Acme Ltd", "Example Corp"),
+        ("From:\tTo:\nAcme Ltd\tExample Corp", "Acme Ltd", "Example Corp"),
+        ("From:   Acme Ltd      To:   Example Corp", "Acme Ltd", "Example Corp"),
+        ("From:\nAcme Ltd\n\nTo:\nExample Corp", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nBill To:         Invoice Number: 7\nExample Corp     Date: 2026-12-01", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nBill To        Invoice No     Date\nExample Corp   INV-5          2026-12-01", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nINVOICE          Bill To:\n                 Example Corp", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\n                 Bill To:\n1 Road           Example Corp", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nFrom: 1 November 2026   To: 30 November 2026\nBill To: Example Corp", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nFrom: 1 November   To: 30 November 2026", "Acme Ltd", None),
+        ("Acme Ltd\nBill To:\n\nShip To:\nOther Corp", "Acme Ltd", None),
+        ("Acme Ltd\nBill To:\nAttn: Jane Doe\nExample Corp\n2 Road", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nBill To: Attn: Jane Doe\nExample Corp", "Acme Ltd", "Example Corp"),
+        ("Acme Ltd\nBill To:\nAttn: Jane Doe\n2 Road", "Acme Ltd", "Jane Doe"),
+        ("Acme Ltd\nBill To:\nName: Example Corp\nAddress: 2 Road", "Acme Ltd", "Example Corp"),
+    ],
+)
+def test_a_name_is_read_in_the_column_of_its_label(text: str, vendor: str, customer: str | None) -> None:
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.customer) == (vendor, customer)
+
+
+@pytest.mark.parametrize(
+    ("text", "customer"),
+    [
+        ("Bill To:\n    Example Corp", "Example Corp"),
+        ("Bill To:\n3M Company", "3M Company"),
+        ("Bill To:\nClient Solutions Ltd", "Client Solutions Ltd"),
+        ("Bill To: Example Corp, Attn: Jane Doe", "Example Corp, Attn: Jane Doe"),
+        ("Customer: 4711", "4711"),
+        ("Date   Customer   Amount\n2026-12-01   Foo   5.00", None),
+    ],
+)
+def test_customers_that_were_read_before(text: str, customer: str | None) -> None:
+    assert extract_invoice("Acme Ltd\n" + text, today=TODAY).customer == customer
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["INVOICE INV-2041", "INVOICE INV-2041 (COPY)", "TAX INVOICE (ORIGINAL FOR RECIPIENT)", "INVOICE - ORIGINAL",
+     "INVOICE COPY", "TAX INVOICE / BILL OF SUPPLY", "VAT INVOICE", "CREDIT NOTE CN-7", "CREDIT NOTE (ORIGINAL)"],
+)  # fmt: skip
+def test_a_title_with_an_addition_is_not_the_vendor(title: str) -> None:
+    assert extract_invoice(f"{title}\nAcme Ltd\n", today=TODAY).vendor == "Acme Ltd"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Invoice Masters Ltd", "Tax Invoice Solutions Pvt Ltd", "Invoice (Pty) Ltd", "Invoice - Masters Ltd",
+     "Credit Note Factoring Ltd"],
+)  # fmt: skip
+def test_a_company_named_after_invoices_is_the_vendor(name: str) -> None:
+    assert extract_invoice(f"{name}\n1 Road\n", today=TODAY).vendor == name
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("Original Invoice Date: 2026-10-05\nCredit Note Date: 2026-12-18", date(2026, 12, 18)),
+        ("Original Invoice Date: 2026-10-05\nDate: 2026-12-18", date(2026, 12, 18)),
+        ("Invoice Date: 2026-10-05\nDate: 2026-12-18", date(2026, 12, 18)),
+        ("Against Invoice No: 7 dated 2026-10-05\nDate: 2026-12-18", date(2026, 12, 18)),
+        ("Ref: INV-7 dated 2026-10-05\nDated: 2026-12-18", date(2026, 12, 18)),
+        ("Original Invoice Date   Credit Note Date\n2026-10-05              2026-12-18", date(2026, 12, 18)),
+        ("Credit Note No: CN-1 dated 2026-12-18", date(2026, 12, 18)),
+        ("Invoice Date: 2026-12-18", date(2026, 12, 18)),
+        ("Original Invoice Date: 2026-10-05", None),
+    ],
+)
+def test_the_date_of_a_credit_note_is_its_own(lines: str, expected: date | None) -> None:
+    invoice = extract_invoice(f"Acme Ltd\nCREDIT NOTE\n{lines}\n", today=TODAY)
+    assert invoice.document_type == "credit_note"
+    assert invoice.invoice_date == expected
+    assert ("invoice date not found" in invoice.warnings) is (expected is None)
+
+
+@pytest.mark.parametrize(
+    ("title", "document_type"),
+    [
+        ("CREDIT NOTE (ORIGINAL FOR RECIPIENT)", "credit_note"),
+        ("CREDIT NOTE - COPY", "credit_note"),
+        ("Credit note (CN-9) applied", "invoice"),
+        ("Credit note - applied last month", "invoice"),
+    ],
+)
+def test_a_credit_note_title_with_an_addition(title: str, document_type: str) -> None:
+    assert extract_invoice(f"Acme Ltd\n{title}\n", today=TODAY).document_type == document_type
+
+
+@pytest.mark.parametrize(
+    ("text", "warning"),
+    [
+        (": 15 Januar 2027", 'due_date could not be read: "15 Januar 2027" is not a date in a known format'),
+        (":   31/02/2027   Ref: 5", 'due_date could not be read: "31/02/2027" is not a date in a known format'),
+        (": Net 30", 'due_date is not a date but payment terms: "Net 30"'),
+        (": within 14 days", 'due_date is not a date but payment terms: "within 14 days"'),
+        ("   Currency\nNet 30     EUR", 'due_date is not a date but payment terms: "Net 30"'),
+        (": on receipt", None),
+        (":\n14 Harbour Lane", None),
+        ("   Order 12\nsoon       5", None),
+        (": 2027-01-15", None),
+    ],
+)
+def test_a_due_date_that_cannot_be_read_is_reported(text: str, warning: str | None) -> None:
+    invoice = extract_invoice(f"Acme Ltd\nDate: 2026-12-01\nDue Date{text}\nTotal due: 120.00\n", today=TODAY)
+    assert [w for w in invoice.warnings if w.startswith("due_date")] == ([warning] if warning else [])
+
+
+def test_an_unreadable_invoice_date_is_reported_when_another_date_is_used() -> None:
+    invoice = extract_invoice("Invoice Date: 1 Dezember 2026\nDate: 2026-11-30\n", today=TODAY)
+    assert invoice.invoice_date == date(2026, 11, 30)
+    assert 'invoice_date could not be read: "1 Dezember 2026" is not a date in a known format' in invoice.warnings
+
+
+@pytest.mark.parametrize("label", ["Completion date", "Check-in date", "Installation Date", "Renewal date"])
+def test_dates_of_the_work_are_not_the_invoice_date(label: str) -> None:
+    assert extract_invoice(f"{label}: 2026-11-20\n", today=TODAY).invoice_date is None
+    text = f"{label}: 2026-11-20\nDate: 2026-12-01\n"
+    assert extract_invoice(text, today=TODAY).invoice_date == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Invoice No: 2026 0042", "2026 0042"),
+        ("Invoice No: 12 345 678   Date: 2026-12-01", "12 345 678"),
+        ("Invoice No: 1001 Page 1", "1001"),
+        ("Invoice No: 1001 2026-12-01", "1001"),
+        ("Invoice No: 1001 15 January 2027", "1001"),
+    ],
+)
+def test_an_invoice_number_printed_in_groups(text: str, expected: str) -> None:
+    assert extract_invoice(text, today=TODAY).invoice_number == expected
