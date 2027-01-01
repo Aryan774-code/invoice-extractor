@@ -7,11 +7,11 @@ The short version is in the [README](../README.md#what-it-extracts).
 
 | Field | How it is found |
 | --- | --- |
-| `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number or date. A sentence such as "Credit note CN-9 applied" on an invoice does not count |
-| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. On a credit note, `Credit Note No` and the like are tried first |
-| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date |
-| `vendor` | A `From:`/`Vendor:`/`Seller:`/`Supplier:` line, otherwise the first line of the document |
-| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (same line or the next one). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
+| `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number, a date or a word such as `(Original)`. A sentence such as "Credit note CN-9 applied" on an invoice does not count |
+| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`) is kept with its spaces when nothing else stands in the column. On a credit note, `Credit Note No` and the like are tried first |
+| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Completion date`, ...) do not count. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out |
+| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:` or `Billed by:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)` or `INVOICE / BILL OF SUPPLY` |
+| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
 | `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
 | `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts, dates and percentages do not |
@@ -23,6 +23,15 @@ The short version is in the [README](../README.md#what-it-extracts).
 `total` is the invoice total: a `Grand total` or `Total` line wins over
 `Total due`, `Amount due` (also `Amount payable`, `Amount to pay`, `Amount to
 be paid`) and `Balance due`, in that order.
+
+### Parties
+
+The name stands right after the label, in the next column, or below the label in
+the same column. So `From:` and `Bill To:` may stand side by side, and the right
+column may hold the invoice number and dates. Another label, a line such as
+`Invoice Date: ...`, a title or a date is never taken for a name: `From: 1 November
+2026   To: 30 November 2026` is a billing period. An `Attn:` line is skipped, unless
+only an address follows; then the person is the customer.
 
 ## Number and date formats
 
@@ -37,7 +46,8 @@ be paid`) and `Balance due`, in that order.
 
 Dates can be `2026-12-01`, `2026/12/01`, `1 December 2026`, `01-Dec-2026`,
 `Dec 1, 2026`, `01.12.2026`, `01/12/2026` or `01-12-2026`. Day numbers may
-carry `st`, `nd`, `rd` or `th`, and a two-digit year is read as 20xx. `01.12.2026`
+carry `st`, `nd`, `rd` or `th`, with or without `of` before the month, a weekday
+may stand in front (`Friday, 15 January 2027`), and a two-digit year is read as 20xx. `01.12.2026`
 is always day first; for `01/12/2026` and `01-12-2026` the order is taken from
 the numbers when one is above 12, and otherwise from `--dayfirst`, with a warning.
 
@@ -76,6 +86,8 @@ Each invoice is checked and the findings are attached as `warnings`:
 - a tax line does not match its rate, or the tax lines do not add up to a stated total tax;
 - one tax at several rates implies a taxed amount that differs from the subtotal;
 - the invoice date is in the future or before 2000, or the due date is before the invoice date;
+- something with a digit stands after `Due Date`, `Invoice Date` or a similar label but is
+  not a date the tool can read, or it is payment terms such as `Net 30`;
 - a numeric date such as `03/04/2026` is ambiguous (it is still parsed, using `--dayfirst` to decide);
 - a row inside the item table could not be parsed, or a column was not recognised;
 - a number can be read in two ways, or its separators make no sense;

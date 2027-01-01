@@ -70,6 +70,13 @@ point followed by three digits can be either. It is read as a decimal point
 unless the document clearly uses decimal commas, the row only adds up the
 other way, or the currency has no decimals. Check that value by hand.
 
+**`due_date could not be read: "15 Januar 2027" is not a date in a known format`.**
+The label was found, but not a date behind it. The formats are in
+[formats.md](formats.md#number-and-date-formats); month names are read in English only.
+
+**`due_date is not a date but payment terms: "Net 30"`.** The document gives no due
+date. `due_date` stays empty; the tool does not work it out from the terms.
+
 **`item table column(s) not recognised and ignored: 'Weeks'`.** The header
 uses a name the tool does not know, so quantity or unit price may be missing
 on those rows. The amounts and totals are still read.
