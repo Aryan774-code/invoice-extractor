@@ -7,15 +7,15 @@ The short version is in the [README](../README.md#what-it-extracts).
 
 | Field | How it is found |
 | --- | --- |
-| `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number, a date or a word such as `(Original)`. A sentence such as "Credit note CN-9 applied" on an invoice does not count |
-| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`) is kept with its spaces when nothing else stands in the column. On a credit note, `Credit Note No`, `Credit Note Ref` and the like are tried first, then a plain `Number:` or `Document No:`. A number after `Original`, `Against` or `Reference to` is that of the invoice it corrects and is never used |
-| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Completion date`, ...) do not count. Nor does a `Date` or `dated` after the number of an order, quotation, delivery note, contract or original invoice, in the same column or the one to the left (`PO No: 88      Date: ...`), unless the line begins with the invoice's own number. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out |
-| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:` or `Billed by:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)`, `FINAL INVOICE` or `INVOICE / BILL OF SUPPLY`. If that line is a label such as `Bill To` or `Invoice Date`, there is no vendor |
-| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
-| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
+| `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number, a date or a word such as `(Original)`. The title with a number counts only above the item table, and neither counts below the title `INVOICE`. So an item `Credit note CN-9`, or a remark such as "Credit note: issued on request", does not turn an invoice into one |
+| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`, `RE-2026 0042`, `2026 / 42`) is kept with its spaces when nothing else stands in the column. An address in the next column (`Invoice Number      45 Market Road`) is not the number. The number of a pro-forma or original invoice is used only when there is no other. On a credit note, `Credit Note No`, `Credit Note Ref`, `Credit No`, `Memo No` and the like are tried first, then a plain `Number` or `Document No`. A number after `Original`, `Against` or `Reference to` is that of the invoice it corrects and is never used |
+| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Job Date`, ...) do not count: a plain `Date` with another word right before it is left out, except for words such as `Tax`, `Bill` or `Document` and the end of a name (`Harbour Ltd Date: ...`). Nor does a `Date` or `dated` after the number of an order, quotation, delivery note, contract or original invoice, in the same column or the one to the left (`PO No: 88      Date: ...`), unless the line begins with the invoice's own number. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out |
+| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:` or `Billed by:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)`, `FINAL INVOICE` or `INVOICE / BILL OF SUPPLY`, or a date of the document (`Date of issue: ...`, `Due 15 January 2027`). A name beside the title counts too. If that line is another field or a label (`Bill To`, `Contract Ref: C-12`, `Payment terms 30 days`), the name below a `From`, `Vendor`, `Seller` or `Supplier` without a colon is used, and without one there is no vendor |
+| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date; then a `To` alone in its column |
+| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol. A code may stand before a symbol (`CAD $50.00`). When the amounts have a symbol that the code cannot stand for, the one in the totals counts, then the more frequent one, so "a fee of USD 15" on an invoice in pounds changes nothing. Symbols are `$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$` and others. A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
-| `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts, dates and percentages do not |
-| `taxes` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `HST`, `PST`, `Sales Tax`, `State tax`, `Consumption tax`, ...) with its label, rate and, if stated, taxable amount. `GST/HST` is one label. A registration number (`VAT No: ...`, `GST/HST No: ...`) is not a tax line |
+| `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts; dates, percentages and times (`within 14 days`) do not, nor does a bare number inside a sentence |
+| `taxes` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `HST`, `PST`, `Sales Tax`, `State tax`, `Consumption tax`, ...) with its label, rate and, if stated, taxable amount. `GST/HST` is one label. A registration number (`VAT No: ...`, `GST # ...`, `Tax Identification Number: ...`) is not a tax line |
 | `tax`, `tax_rate_percent` | The total tax, and the rate if there is exactly one tax line (otherwise `null`) |
 | `tax_inclusive` | `true` when a tax line says the tax is already in the total: `VAT included (20%)`, `Includes GST`, `of which VAT` |
 | `rounding` | A `Round off`, `Rounding` or `Rounded off` line, with its sign. The sign may be on the number (`-0.40`), in brackets (`Round off (-) 0.40`) or a word (`Less: Round off 0.40`) |
@@ -27,7 +27,8 @@ be paid`) and `Balance due`, in that order.
 ### Parties
 
 The name stands right after the label, in the next column, or below the label in
-the same column. So `From:` and `Bill To:` may stand side by side, and the right
+the same column. For `Bill To` and the like, a name right below the label comes
+before one in the next column, which is often the vendor's address. So `From:` and `Bill To:` may stand side by side, and the right
 column may hold the invoice number and dates. Another label, a line such as
 `Invoice Date: ...`, a title or a date is never taken for a name: `From: 1 November
 2026   To: 30 November 2026` is a billing period. An `Attn:` line is skipped, unless
@@ -35,7 +36,10 @@ only an address follows; then the person is the customer.
 
 The label may say more: `Customer Name`, `Client Details`, `Bill To Address`,
 `Buyer (Bill to)`, `Bill To / Ship To`, with or without a colon. A name ends where
-another field begins, if that has a colon: `Harbour Ltd Invoice Date: ...`.
+another field begins, if that has a colon: `Harbour Ltd Invoice Date: ...`. What
+stands before the field must look like a name; `Bank account: ...` and `Contract
+Ref: ...` are labels as a whole. `Customer Mobile: ...` or `Client Manager: ...` do
+not name the customer.
 
 ## Number and date formats
 
@@ -156,6 +160,13 @@ file or folder ──> reader.py ──> text ──> extract.py ──> Invoice
   text columns without clear gaps, are then reported rather than resolved.
 - In a table with only a description and an amount, an item that starts with a
   word such as "Delivery" or "Discount" is taken for that totals line.
+- A name that is made of words for labels only, or a single word before a field
+  such as `Date:` or `Tel:` ("Crane Tel: ..."), is not told from a longer label and
+  is then missed. A company's name that begins with "Customer", "Client" or "Buyer"
+  and has no legal form after it can be read as the customer.
+- A name of one word below `Bill To`, or one that begins with a number, is missed
+  when the next column has the name of a company and no street follows it. Beside
+  the title, what begins with a number and a space is taken for an address.
 - Only one invoice per file.
 - Withholding tax and reverse-charge notes are read in English only; what is
   and is not recognised is in [features/withholding.md](features/withholding.md).

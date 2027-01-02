@@ -91,7 +91,8 @@ for the amount (Amount, Total, Price, Value).
 
 **`invoice number not found`, `vendor not found`, `currency not found`.**
 The label is not one of those in [formats.md](formats.md). The vendor is
-taken from the first line of the document when there is no `From:` line. The
+taken from the first line of the header when there is no `From:` line, and stays
+empty when that line is a label with a value such as `Contract Ref: C-12`. The
 currency needs a symbol or an ISO code next to an amount.
 
 **`invoice date ... is in the future`.** The check uses this machine's clock.
