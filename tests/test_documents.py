@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from invoice_extractor import Invoice, LineItem, TaxLine
+from invoice_extractor import Invoice, LineItem, TaxLine, extract_invoice
 from invoice_extractor.amounts import detect_currency, detect_style, minor_unit, parse_amount
 from invoice_extractor.cli import main, process_path
 from invoice_extractor.validate import validate_invoice
@@ -282,3 +282,59 @@ def test_three_letter_vat_registration_is_not_a_tax_amount() -> None:
 def test_tax_with_a_currency_code_is_still_a_tax(line: str) -> None:
     invoice = extract(f"Description  Amount\nWidget  100.00\n{line}\nTotal  120.00\n")
     assert (invoice.tax, invoice.warnings) == (Decimal("20.00"), [])
+
+
+# --- credit notes named on an invoice -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("row", "remark"),
+    [
+        ("Credit note CN-9           1      -$20.00  -$20.00", ""),
+        ("Credit note CN-9                            -$20.00", ""),
+        ("Goodwill                   1      -$20.00  -$20.00", "Credit note CN-9          -$20.00"),
+        ("Goodwill                   1      -$20.00  -$20.00", "Credit note: issued on request within 14 days"),
+        ("Goodwill                   1      -$20.00  -$20.00", "Credit note: none"),
+    ],
+)
+@pytest.mark.parametrize("title", ["INVOICE\n", ""])
+def test_a_credit_note_on_an_invoice_does_not_change_its_type(title: str, row: str, remark: str) -> None:
+    text = (
+        f"Acme Ltd\n{title}Invoice No: INV-7\nDate: 2026-12-01\nBill To: Harbour Ltd\n\n"
+        "Description              Qty   Unit price   Amount\n"
+        f"Maintenance                2       $50.00  $100.00\n{row}\n"
+        f"Subtotal                                    $80.00\nTotal                                       $80.00\n\n{remark}\n"
+    )
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.document_type, invoice.invoice_number) == ("invoice", "INV-7")
+    assert invoice.warnings == []
+
+
+@pytest.mark.parametrize("line", ["Credit Note: none", "Credit Note no longer issued", "INVOICE\nCredit note no. CN-9"])
+def test_a_credit_note_in_the_header_of_an_invoice(line: str) -> None:
+    invoice = extract_invoice(f"Acme Ltd\n{line}\nInvoice No: INV-7\nDate: 2026-12-01\n", today=TODAY)
+    assert (invoice.document_type, invoice.invoice_number) == ("invoice", "INV-7")
+
+
+@pytest.mark.parametrize(
+    "lines",
+    ["CREDIT NOTE", "Credit Note No: CN-9", "Credit Note: CN-9", "Invoice No: INV-7\nCREDIT NOTE", "CREDIT NOTE - COPY",
+     "Credit Note No: CN 9"],
+)  # fmt: skip
+def test_the_title_of_a_credit_note(lines: str) -> None:
+    table = "Description     Amount\nGoods returned   20.00\nTotal            20.00\n"
+    invoice = extract_invoice(f"Acme Ltd\n{lines}\nDate: 2026-12-01\n{table}", today=TODAY)
+    assert invoice.document_type == "credit_note"
+
+
+@pytest.mark.parametrize(
+    ("prefix", "currency"), [("CAD $", "CAD"), ("CAD$", "CAD"), ("AUD $", "AUD"), ("CDN $", "CAD"), ("$", "USD")]
+)
+def test_a_code_before_the_dollar_sign(prefix: str, currency: str) -> None:
+    text = (
+        "Acme Ltd\nInvoice No: INV-7\nDate: 2026-12-01\n\nDescription              Qty   Unit price   Amount\n"
+        f"Maintenance                2       {prefix}50.00  {prefix}100.00\nTotal                       {prefix}100.00\n"
+    )
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.currency, invoice.total) == (currency, Decimal("100.00"))
+    assert [item.amount for item in invoice.line_items] == [Decimal("100.00")]

@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.5.5 - 2027-01-02
+
+Corrections to what was read wrongly without a warning. The first one was new in
+0.5.4. The output of every bundled sample is unchanged.
+
+### Fixed
+
+- **The beginning of a label became a name.** This was new in 0.5.4. `Date of issue:
+  9 March 2026` below the title gave the vendor "Date of", `Bank account: 5551234`
+  gave "Bank", and `Account Ref: P-1` below `Bill To:` gave the customer "Account".
+  What stands before a field is now a name only if it looks like one.
+- **A credit note named on an invoice made the invoice one.** An item `Credit note
+  CN-9`, such a line in the totals, or the remark "Credit note: issued on request"
+  gave `credit_note` and the number of that credit note.
+- **The vendor was a street, a label or the invoice number** when the name stood
+  beside the title, below `From` or `Seller` without a colon, below `Date of issue
+  January 15, 2027`, or when the number stood alone below `Invoice Number`. `To`
+  without a colon is now read as well.
+- **The invoice number was a house number** in `Invoice Number      45 Market Road`
+  with the number in the line below.
+- **The customer was the text beside `Bill To`**, such as a phone number or the name
+  of the vendor, though the customer's name stood right below.
+- **Canadian and Australian dollars became US dollars** when written `CAD $50.00`,
+  `AUD $50.00` or `CDN $50.00`. Rows with `CAD$50.00` were not read at all.
+- **One amount in another currency changed the currency of the invoice**, such as
+  "a fee of USD 15" on an invoice in pounds.
+- **The number of another document was used**: that of the corrected invoice on a
+  credit note with `Credit No:`, `Memo No:`, `CN No:` or `Number CN-3`, and that of
+  the pro-forma invoice when it stood first.
+- **Numbers that are not amounts were read as tax, shipping, discount or total**:
+  `GST # 123456789`, `Tax Identification Number: 12-3456789`, "Delivery within 14
+  days", "Discount of 2% if paid within 10 days", "Total amount is payable within 14
+  days".
+- **Smaller ones.** `Customer Mobile:`, `Customer TRN:` and `Client Manager:` gave a
+  customer. `Job Date`, `Pickup Date`, `Registration date` and the like gave the
+  invoice date. `RE-2027 0042` and `2027 / 42` lost their second part.
+- **A line with very many date labels took about five times as long as in
+  0.5.3.** It no longer does.
+
+### Changes to existing output
+
+- `vendor`, `invoice_number` and `invoice_date` can be `null`, with the warning "...
+  not found", where a wrong value was given before: when the header begins with a
+  field that is not about the invoice, when only an address stands beside `Invoice
+  Number`, and when the only date has a label such as `Job Date`. With `--strict` the
+  exit code is then non-zero.
+- `document_type` is `invoice` for documents that only mention a credit note. Their
+  `invoice_number` changes with it. The title `CREDIT NOTE` below the items of a
+  document that has an invoice number no longer counts either.
+- `currency`, `tax`, `shipping`, `discount` and `total` change in the cases above.
+
 ## 0.5.4 - 2027-01-02
 
 Corrections to names, numbers and dates in the header. They were wrong without a

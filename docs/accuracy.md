@@ -60,7 +60,7 @@ longer held out: from 0.4.0 on it is a regression set like the main one. See
 
 ## Results
 
-| Field | Main set, 0.2.0 code | Main set, 0.3.0 to 0.5.4 | First held-out set, 0.3.0 to 0.5.4 |
+| Field | Main set, 0.2.0 code | Main set, 0.3.0 to 0.5.5 | First held-out set, 0.3.0 to 0.5.5 |
 | --- | --- | --- | --- |
 | `document_type` | 33/33 | 33/33 | 8/8 |
 | `invoice_number` | 33/33 | 33/33 | 8/8 |
@@ -80,9 +80,9 @@ longer held out: from 0.4.0 on it is a regression set like the main one. See
 | **All fields** | **485 of 495 (98.0%)** | **495 of 495 (100.0%)** | **116 of 120 (96.7%)** |
 | Samples fully correct | 25 of 33 | 33 of 33 | 5 of 8 |
 
-Result for versions 0.3.0 to 0.5.4: 495 of 495 fields correct (100.0%) over
+Result for versions 0.3.0 to 0.5.5: 495 of 495 fields correct (100.0%) over
 33 bundled samples, and 116 of 120 fields correct (96.7%) over the 8 samples
-of the first held-out set. The changes of 0.4.0 to 0.5.4 altered neither.
+of the first held-out set. The changes of 0.4.0 to 0.5.5 altered neither.
 
 On the 21 samples that were new in this round, the 0.2.0 code got 308 of 315
 fields right (97.8%); on the twelve older ones 177 of 180, as published then.

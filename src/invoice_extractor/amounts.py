@@ -35,7 +35,7 @@ def minor_unit(currency: str | None) -> Decimal:
 #: Dollar signs that name their country. A bare ``$`` is assumed to be USD.
 _DOLLARS = {
     "US$": "USD", "CA$": "CAD", "C$": "CAD", "AU$": "AUD", "A$": "AUD", "NZ$": "NZD",
-    "S$": "SGD", "HK$": "HKD", "R$": "BRL", "MX$": "MXN",
+    "S$": "SGD", "HK$": "HKD", "R$": "BRL", "MX$": "MXN", "CDN$": "CAD", "CDN $": "CAD",
 }  # fmt: skip
 #: Codes a symbol can stand for, besides its default in ``CURRENCY_SYMBOLS``.
 _SHARED_SYMBOLS = {
@@ -55,7 +55,7 @@ _APOSTROPHES = "'\u2019"
 _SYMBOL_CLASS = "[" + re.escape("".join(CURRENCY_SYMBOLS)) + "]"
 _CODE_GROUP = "(?:" + "|".join(CURRENCY_CODES + _WORDLIKE_CODES) + ")"
 _DOLLAR_GROUP = "(?:" + "|".join(re.escape(d) for d in sorted(_DOLLARS, key=len, reverse=True)) + ")"
-_BEFORE = rf"(?:\b{_CODE_GROUP}|\b{_DOLLAR_GROUP}|{_SYMBOL_CLASS}|\bRs\.?)\s?"
+_BEFORE = rf"(?:\b{_CODE_GROUP}(?:\s?{_SYMBOL_CLASS})?|\b{_DOLLAR_GROUP}|{_SYMBOL_CLASS}|\bRs\.?)\s?"
 _AFTER = rf"(?:\s?(?:{_CODE_GROUP}\b|{_SYMBOL_CLASS}(?!\d)))"
 
 #: Regex source for the digits of one number, grouping and decimals included.
@@ -77,7 +77,8 @@ _MONEY_WORD = (
     r"|due|payable|balance|tax|vat|gst|invoiced|billed|quoted|stated|shown)"
 )
 _CODE_BY_AMOUNT = re.compile(
-    rf"\b({_CODE_GROUP})\s?-?(?=\d)|(?:(?<=\d)|(?<=\d[)\-]))\s?({_CODE_GROUP})\b"
+    # "CAD 50.00", "CAD $50.00", "CAD -$50.00"
+    rf"\b({_CODE_GROUP})\s?-?(?:{_SYMBOL_CLASS}\s?)?-?(?=\d)|(?:(?<=\d)|(?<=\d[)\-]))\s?({_CODE_GROUP})\b"
     rf"|(?i:\b{_MONEY_WORD})[ \t]*[(\[]({_CODE_GROUP})[)\]]"
     # "Total NOK     51 000,63": the code between a money word and its amount.
     rf"|(?i:\b{_MONEY_WORD})[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
@@ -91,6 +92,10 @@ _CODE_NAMED = re.compile(
     rf"(?i:\b{_MONEY_WORD}\b[^.\n\d]{{0,24}}?\bin[ \t]+)({'|'.join(CURRENCY_CODES)})\b"
     rf"|(?:^|\t|\||[ ]{{2}})[ ]*({'|'.join(CURRENCY_CODES)})[ ]*(?=$|\t|\||[ ]{{2}})",
     re.MULTILINE,
+)
+#: The beginning of a line of the totals, where the currency of the document stands.
+_TOTAL_LINE = re.compile(
+    r"[ \t|]*(?:sub[ -]?|grand |invoice )?(?:total|amount (?:due|payable|to pay)|balance due)\b", re.IGNORECASE
 )
 _DOLLAR = re.compile(rf"\b({_DOLLAR_GROUP})")
 _RUPEES = re.compile(r"\bRs\.?\s?(?=-?\d)", re.IGNORECASE)
@@ -264,7 +269,10 @@ def detect_currency(text: str) -> str | None:
     ISO code written next to an amount or in brackets after a money word
     (``Amount (CAD)``) or between such a word and its amount (``Total NOK 51 000,63``,
     ``Amount to pay NOK 51 000,63``),
-    then the most frequent currency symbol. A code named in
+    then the most frequent currency symbol. When the amounts have a symbol that
+    the code cannot stand for, the one of them in the totals counts, and then the
+    more frequent one: ``USD 15`` in a remark does not make an invoice in pounds
+    one in dollars. A code named in
     words (``all amounts in CAD``) or standing alone in a column is used when
     there is no symbol or when the symbol can stand for it (``$`` and CAD). A
     code inside ordinary text (``CAD drafting``, ``RON SMITH``) is ignored. A
@@ -274,16 +282,18 @@ def detect_currency(text: str) -> str | None:
     if explicit:
         return explicit.group(1).upper()
 
-    by_amount = [code for groups in _CODE_BY_AMOUNT.findall(text) for code in groups if code]
-    if by_amount:
-        return max(by_amount, key=lambda code: (by_amount.count(code), -_code_rank(code)))
-
-    symbols = [_DOLLARS[dollar] for dollar in _DOLLAR.findall(text)]
-    rest = _DOLLAR.sub(" ", text)
-    for symbol, code in CURRENCY_SYMBOLS.items():
-        symbols += [code] * rest.count(symbol)
-    symbols += ["INR"] * len(_RUPEES.findall(rest))
+    by_amount = _codes_by_amount(text)
+    symbols = _symbols(text)
     by_symbol = _most_frequent(symbols) if symbols else None
+    if by_amount:
+        by_code = max(by_amount, key=lambda code: (by_amount.count(code), -_code_rank(code)))
+        if by_symbol in (None, by_code) or by_code in _SHARED_SYMBOLS.get(by_symbol or "", ()):
+            return by_code
+        totals = "\n".join(line for line in text.split("\n") if _TOTAL_LINE.match(line))
+        in_totals = (by_code in _codes_by_amount(totals), by_symbol in _symbols(totals))
+        if in_totals[0] != in_totals[1]:
+            return by_code if in_totals[0] else by_symbol
+        return by_symbol if symbols.count(by_symbol or "") > by_amount.count(by_code) else by_code
 
     codes = [code for groups in _CODE_NAMED.findall(text) for code in groups if code]
     if codes:
@@ -291,6 +301,19 @@ def detect_currency(text: str) -> str | None:
         if by_symbol is None or by_code in _SHARED_SYMBOLS.get(by_symbol, ()):
             return str(by_code)
     return by_symbol
+
+
+def _codes_by_amount(text: str) -> list[str]:
+    return [code for groups in _CODE_BY_AMOUNT.findall(text) for code in groups if code]
+
+
+def _symbols(text: str) -> list[str]:
+    """Return the currency of every symbol in ``text``."""
+    symbols = [_DOLLARS[dollar] for dollar in _DOLLAR.findall(text)]
+    rest = _DOLLAR.sub(" ", text)
+    for symbol, code in CURRENCY_SYMBOLS.items():
+        symbols += [code] * rest.count(symbol)
+    return symbols + ["INR"] * len(_RUPEES.findall(rest))
 
 
 def _code_rank(code: str) -> int:
