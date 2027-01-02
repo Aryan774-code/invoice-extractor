@@ -116,3 +116,26 @@ def test_not_a_date(text: str) -> None:
 def test_strip_dates_leaves_amounts_alone() -> None:
     text = "Due 15/01/2027 or 2027-01-15 or 15 May 2027: 1.234,56 and 20.00 and 5 May 100.00"
     assert strip_dates(text).split() == "Due or or : 1.234,56 and 20.00 and 5 May 100.00".split()
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Friday, 15 January 2027", "Fri 15/01/2027", "Fri. Jan 15, 2027", "15th of January 2027", "15 Jan 27",
+     "15th January, 27", "Jan 15, 27", "Jan 15 '27", "15 Jan 27   Terms: 30 days"],
+)  # fmt: skip
+def test_dates_with_a_weekday_or_a_short_year(text: str) -> None:
+    parsed = parse_date(text)
+    assert parsed is not None
+    assert (parsed.value, parsed.ambiguous) == (date(2027, 1, 15), False)
+
+
+@pytest.mark.parametrize(
+    "text", ["15 January 30 days", "15 Jan 27.50", "Jan 15, 12:30", "15 Jan   27", "Friday", "Sunny 1 May 2026"]
+)
+def test_a_number_after_a_day_and_month_is_not_always_a_year(text: str) -> None:
+    assert parse_date(text) is None
+
+
+def test_strip_dates_keeps_a_short_number_after_a_date() -> None:
+    assert strip_dates("Total 5 May 20").split() == ["Total", "5", "May", "20"]
+    assert strip_dates("Total due 15th of January 2027: 20").split() == ["Total", "due", ":", "20"]
