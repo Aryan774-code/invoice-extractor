@@ -211,6 +211,13 @@ def _find_header(lines: list[str]) -> tuple[int, _Layout] | None:
     return (complete or found)[0]
 
 
+def lines_above_table(lines: list[str]) -> int:
+    """Return how many of ``lines`` stand above the item table, or above the totals if there is none."""
+    if found := _find_header(lines):
+        return found[0]
+    return next((index for index, line in enumerate(lines) if is_totals_line(line)), len(lines))
+
+
 def _readings(row: str, joins: bool = True) -> list[tuple[int, str]]:
     """Return ``row`` with every choice of spaces read as thousands separators.
 
