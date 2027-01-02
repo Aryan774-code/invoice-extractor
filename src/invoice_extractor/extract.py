@@ -145,7 +145,41 @@ _OWN_DATE = re.compile(
     r"|sales?|transaction|creat(?:ed|ion)|generated|posting|current|today['\u2019]?s|the|our|and|number|no|num|ref|reference|original|copy|page)\.?$",
     re.IGNORECASE,
 )
-_WORD_BEFORE = re.compile(r"(?:^|[\s(])([^\W\d_][^\W\d_.'\u2019-]*\.?)\s+$")
+_WORD_BEFORE = re.compile(r"(?:^|[\s(])([^\W\d_](?:[^\W\d_.'\u2019]|-)*\.?)\s+$")
+#: What may stand before a date label in its column when the label is an exact one: "Date:", "Tax Invoice Date:",
+#: "Invoice No. 7 Date:". These are tried first, so that "Statement Date:" above "Date:" does not count.
+_EXACT_DATE = re.compile(
+    r"^\s*(?:(?:our|the|this)\s+)?"
+    r"(?:(?:(?:tax|vat|gst|sales|credit)\s+)*(?:invoice|inv|bill|billing|document|doc|note|memo)\b\.?"
+    r"(?:\s*(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?\s*(?:(?:was|is)\s+)?)?$",
+    re.IGNORECASE,
+)
+_EXACT_DUE = re.compile(
+    r"^\s*(?:(?:the|this|invoice|payment|total|amount|balance|net|full|is|in)\s+)*$", re.IGNORECASE
+)
+#: Before "Invoice Date": that of another invoice.
+_OTHER_INVOICE_DATE = re.compile(
+    r"\b(?:last|next|parent|master|first|second|prior|previous|earlier|original|related)\s+(?:tax\s+)?$", re.IGNORECASE
+)
+#: Before "Issue Date" or "issued": the papers that have such a date too, "Permit issued", "PO Issue Date".
+_OTHER_ISSUED = re.compile(
+    r"\b(?:(?:p\.?o|order|quote|quotation|estimate)\.?"
+    r"|(?:permit|licen[cs]e|policy|card|cheque|check|passport|certificate|report|ticket|visa|warrant|bond|lc|contract)"
+    r"(?:\s+(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?)\s+(?:(?:was|is)\s+)?$",
+    re.IGNORECASE,
+)
+#: Before "Date": "E-way Bill Date", "Bill of Lading Date", "Delivery Challan No: 5 Date".
+_OTHER_PAPER = re.compile(
+    r"\b(?:(?:e-?\s?)?way\s?-?bill|(?:shipping|air)\s+(?:way\s?)?bill|lading|challan|(?:previous|last|prior)\s+statement"
+    r"|payment\s+receipt)(?:\s+(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?\s+$",
+    re.IGNORECASE,
+)
+#: Before "due": not the payment of this invoice. "Next service due", "Previous balance due", "Deposit due".
+_OTHER_DUE = re.compile(
+    r"\b(?:returns?|service|deposit|renewal|delivery|instal?lment|discount|inspection|report|filing|maintenance|goods"
+    r"|shipment|review|retainer)\s+$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\bdiscount\b.*$",
+    re.IGNORECASE,
+)
 _DUE_DATE = re.compile(
     r"\b(?:due date|payment due(?: date)?|pay(?:able)? by|due(?: by| on)?)\s*[:\-]?\s*",
     re.IGNORECASE,
@@ -431,15 +465,41 @@ def _names_other_date(before: str) -> bool:
     return _name_before(own.strip(), complete=False) is None
 
 
+def _is_of_something_else(own: str, found: str, label: re.Pattern[str]) -> bool:
+    """Whether ``own``, the text before the label ``found`` in its column, makes it the date of something else."""
+    if label is _DUE_DATE:
+        return _OTHER_DUE.search(own) is not None
+    if found.startswith("invoice"):
+        return _OTHER_INVOICE_DATE.search(own) is not None
+    if label is _PLAIN_DATE:
+        # The "Date" of "Last Invoice Date" and of "Permit Issue Date".
+        word = re.search(r"\b(invoice|issue)\s+$", own, re.IGNORECASE)
+        if word and (_OTHER_INVOICE_DATE if word[1].lower() == "invoice" else _OTHER_ISSUED).search(own[: word.start()]):
+            return True
+        return _OTHER_PAPER.search(own) is not None
+    if "issue" not in found:
+        return False
+    if _OTHER_ISSUED.search(own):
+        return True
+    # "Crane issued: 5 October 2026", but not "This invoice was issued on ...".
+    return not re.search(r"\b(?:was|is|been)\s+$", own, re.IGNORECASE) and _names_other_date(own)
+
+
 def _labels(
-    line: str, label: re.Pattern[str], credit_note: bool, beside_order: bool = False
+    line: str, label: re.Pattern[str], credit_note: bool, beside_order: bool = False, exact: bool = False
 ) -> Iterator[re.Match[str]]:
     """Yield the places of ``label`` in ``line``, without those that name another document's date.
 
-    With ``beside_order`` a plain "Date:" next to the number of an order counts.
+    With ``beside_order`` a plain "Date:" next to the number of an order counts. With ``exact`` only
+    a label without other words before it does.
     """
     for match in islice(label.finditer(line), MAX_LABELS):
         if match.groupdict().get("other"):
+            continue
+        own = _last_column(line[: match.start()])
+        if exact and not (_EXACT_DUE if label is _DUE_DATE else _EXACT_DATE).match(own):
+            continue
+        if _is_of_something_else(own, match[0].lower(), label):
             continue
         if (
             label is _PLAIN_DATE
@@ -459,9 +519,10 @@ def _find_date(
     dayfirst: bool,
     credit_note: bool = False,
     beside_order: bool = False,
+    exact: bool = False,
 ) -> ParsedDate | None:
     for index, line in _filled(lines):
-        for match in _labels(line, label, credit_note, beside_order):
+        for match in _labels(line, label, credit_note, beside_order, exact):
             text = line[match.end() :]
             if not text.strip() or line[: match.end()].endswith(("  ", "\t")):
                 # Nothing right after the label: look below it, then further right.
@@ -879,10 +940,16 @@ def extract_invoice(
     invoice.currency = detect_currency(re.sub(r" {3,}", "  ", text))
 
     invoice_date = (_CREDIT_DATE, _PLAIN_DATE, _INVOICE_DATE) if credit_note else (_INVOICE_DATE, _PLAIN_DATE)
+    header = lines[: lines_above_table(lines)]
     for field_name, labels in (("invoice_date", invoice_date), ("due_date", (_DUE_DATE,))):
         parsed, unread = None, None
         for label in labels:
-            parsed = _find_date(lines, label, dayfirst, credit_note)
+            # An exact label counts before one with other words. A "Date" below the header can be a column.
+            parsed = (
+                _find_date(header, label, dayfirst, credit_note, exact=True)
+                or (_find_date(lines, label, dayfirst, credit_note, exact=True) if label is _DUE_DATE else None)
+                or _find_date(lines, label, dayfirst, credit_note)
+            )
             if parsed is not None:
                 break
             unread = unread or _find_unread_date(lines, label, credit_note)
