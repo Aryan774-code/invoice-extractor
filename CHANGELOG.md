@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.7 - 2027-01-02
+
+Two corrections of values that were wrong without a warning. The output of every bundled
+sample is unchanged.
+
+### Fixed
+
+- **A greeting or a note in the first line became the vendor**: `Thank you for your
+  order!`, `Subject to Pune Jurisdiction`, `|| Shree Ganesh ||`. Such lines are now
+  skipped and the name below is used. Companies named like that, such as "Thank You
+  Gifts", "Welcome Break" or "Shree Ganesh Traders", are still found.
+- **US dollars in a remark made a Canadian invoice one in US dollars.** `Total $50.00
+  CAD` with "USD 10" and "USD 5" below it gave USD. It also happened the other way round,
+  with `CAD` in the remarks of an invoice in US dollars. The totals now decide first, then
+  the rest of the invoice, and its remarks last.
+
+### Changes to existing output
+
+- `vendor` and `currency` change in the cases above.
+- `vendor` is `null`, with the warning "vendor not found", when the first line is a slogan
+  ("Quality you can trust"), an invocation that could be the name of a shop ("Jai Shree
+  Ram"), or when only an address or the customer follows a greeting.
+- `currency` is `null`, with the warning "currency not found", when the totals have a bare
+  `$` and only a remark about another amount names a currency (`Late fee CAD 20`), and when
+  there is one total in each of two currencies and nothing tells which counts.
+
 ## 0.5.6 - 2027-01-02
 
 Corrections from a review of the earlier versions. Most of these values were wrong

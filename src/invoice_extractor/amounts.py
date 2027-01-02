@@ -105,9 +105,23 @@ _CODE_NAMED = re.compile(
     rf"|(?:^|\t|\||[ ]{{2}})[ ]*({'|'.join(CURRENCY_CODES)})[ ]*(?=$|\t|\||[ ]{{2}})",
     re.MULTILINE,
 )
-#: The beginning of a line of the totals, where the currency of the document stands.
-_TOTAL_LINE = re.compile(
-    r"[ \t|]*(?:sub[ -]?|grand |invoice )?(?:total|amount (?:due|payable|to pay)|balance due)\b", re.IGNORECASE
+#: The label of a total, where the currency of the document stands.
+_TOTAL_LABEL = r"(?:sub[ -]?|grand |invoice )?(?:total|amount (?:due|payable|to pay)|balance due)\b"
+#: It begins the line or a column of it, as the totals can stand to the right of something else.
+_TOTAL_CELL = re.compile(rf"(?:^|\t|\||[ ]{{2}})[ ]*(?={_TOTAL_LABEL}[^\n]*\d)", re.IGNORECASE)
+#: Other lines of the totals, which can come after the last total.
+_TOTALS_ROW = re.compile(
+    r"[ \t|]*(?:add|net|grand|amount|balance|payable|due|discount|shipping|freight|round\w*|tax|vat|sales tax|[a-z]?[gphq]st)\b",
+    re.IGNORECASE,
+)
+_TABLE_HEADER = re.compile(
+    r"^(?=.*\b(?:description|item|service|product|details|particulars)s?\b)(?=.*\b(?:amount|total|price|value)\b)[^\d:]*$",
+    re.IGNORECASE,
+)
+#: "Equivalent to CAD 1,350.00", "(approx. USD 735.00)": an amount in another currency than that of the invoice.
+_CONVERSION = re.compile(
+    r"\b(?:equivalents?|equiv|equals|approx\w*|convert\w*|conversions?|exchange|fx|for (?:information|reference))\b|[\u2248~]",
+    re.IGNORECASE,
 )
 _SUBTOTAL = re.compile(r"[ \t|]*sub", re.IGNORECASE)
 _DOLLAR = re.compile(rf"\b({_DOLLAR_GROUP})")
@@ -282,40 +296,120 @@ def detect_currency(text: str) -> str | None:
     ISO code written next to an amount or in brackets after a money word
     (``Amount (CAD)``) or between such a word and its amount (``Total NOK 51 000,63``,
     ``Amount to pay NOK 51 000,63``),
-    then the most frequent currency symbol. When the amounts have a symbol that
+    then the most frequent currency symbol. The totals decide before the rest of the
+    invoice, and that before its remarks. Totals in two currencies, neither of which is
+    used more, give ``None``. When the amounts have a symbol that
     the code cannot stand for, the one of them in the totals counts, and then the
     more frequent one: ``USD 15`` in a remark does not make an invoice in pounds
     one in dollars. A code named in
     words (``all amounts in CAD``) or standing alone in a column is used when
     there is no symbol or when the symbol can stand for it (``$`` and CAD). A
     code inside ordinary text (``CAD drafting``, ``RON SMITH``) is ignored. A
-    bare ``$`` is reported as USD and ``Rs`` as INR, which are assumptions.
+    bare ``$`` is reported as USD and ``Rs`` as INR, which are assumptions. If only a
+    remark names another currency with that symbol (``Late fee CAD 20``), the result is ``None``.
     """
     explicit = _EXPLICIT_CURRENCY.search(text)
     if explicit:
         return explicit.group(1).upper()
 
-    by_amount = _codes_by_amount(text)
-    symbols = _symbols(text)
+    totals, body, remarks = _regions(text)
+    total_codes, body_codes = _codes_by_amount(totals), _codes_by_amount(body)
+    by_amount = total_codes + body_codes or _codes_by_amount(remarks)
+    symbols = _symbols(f"{totals}\n{body}") or _symbols(remarks)
     by_symbol = _most_frequent(symbols) if symbols else None
-    if by_symbol == "USD" and "US$" not in text:
-        by_symbol = _dollars_of_total(text) or by_symbol
-    if by_amount:
-        by_code = max(by_amount, key=lambda code: (by_amount.count(code), -_code_rank(code)))
-        if by_symbol in (None, by_code) or by_code in _SHARED_SYMBOLS.get(by_symbol or "", ()):
-            return by_code
-        totals = "\n".join(line for line in text.split("\n") if _TOTAL_LINE.match(line))
-        in_totals = (by_code in _codes_by_amount(totals), by_symbol in _symbols(totals))
-        if in_totals[0] != in_totals[1]:
-            return by_code if in_totals[0] else by_symbol
-        return by_symbol if symbols.count(by_symbol or "") > by_amount.count(by_code) else by_code
+    if by_symbol in _DOLLARS.values():
+        by_symbol = _dollars_of_total(totals) or by_symbol
+    shared = _SHARED_SYMBOLS.get(by_symbol or "", set())
+    only_in_remarks = not total_codes and not body_codes
 
     codes = [code for groups in _CODE_NAMED.findall(text) for code in groups if code]
-    if codes:
+    if codes and only_in_remarks:
         by_code = max(codes, key=lambda code: (codes.count(code), -_code_rank(code)))
-        if by_symbol is None or by_code in _SHARED_SYMBOLS.get(by_symbol, ()):
-            return str(by_code)
-    return by_symbol
+        if by_symbol is None or by_code in shared:
+            return by_code
+    if not by_amount:
+        return by_symbol
+    named = [_DOLLARS[dollar] for dollar in _DOLLAR.findall(f"{totals}\n{body}")]  # "US$", not "$"
+    if only_in_remarks and by_symbol is not None and by_symbol in named:
+        return by_symbol
+    if only_in_remarks and shared.intersection(by_amount):
+        return _currency_of_remarks(totals, remarks, by_symbol)
+
+    def weight(code: str) -> tuple[int, int]:
+        return total_codes.count(code), by_amount.count(code)
+
+    by_code = max(by_amount, key=lambda code: (weight(code), -_code_rank(code)))
+    if any(weight(code) == weight(by_code) for code in total_codes if code != by_code):
+        return None
+    if by_symbol in (None, by_code) or by_code in shared:
+        return by_code
+    in_totals = (by_code in total_codes, by_symbol in _symbols(totals))
+    if in_totals[0] != in_totals[1]:
+        return by_code if in_totals[0] else by_symbol
+    return by_symbol if symbols.count(by_symbol or "") > by_amount.count(by_code) else by_code
+
+
+def _regions(text: str) -> tuple[str, str, str]:
+    """Return the totals, the rest of the invoice and its remarks, each as lines of text.
+
+    A remark is what follows the last total, and a sentence with an amount above the item table.
+    """
+    lines = text.split("\n")
+    cells = [_TOTAL_CELL.search(line) for line in lines]
+    last = max((index for index, cell in enumerate(cells) if cell), default=len(lines))
+    header = next((index for index, line in enumerate(lines) if _TABLE_HEADER.match(line)), 0)
+    totals: list[str] = []
+    body: list[str] = []
+    remarks: list[str] = []
+    for index, (line, cell) in enumerate(zip(lines, cells, strict=True)):
+        rest = line
+        if cell:
+            totals.append(line[cell.end() :])
+            rest = line[: cell.end()]
+        after = index > last and not _TOTALS_ROW.match(rest)
+        sentence = (index < header or cell is not None) and _is_sentence(rest)
+        (remarks if after or sentence else body).append(rest)
+    without = [_without_conversion(total) for total in totals]
+    if any(_codes_by_amount(total) or _symbols(total) for total in without):
+        totals = without
+    return "\n".join(totals), "\n".join(body), "\n".join(remarks)
+
+
+def _is_sentence(line: str) -> bool:
+    """Whether an amount stands among the words of ``line`` and not in a column or after a label."""
+    return any(
+        re.search(r"\d", part)
+        and not re.match(rf"\W*{_MONEY_WORD}\b", part, re.IGNORECASE)
+        and len(re.findall(r"[^\W\d_]{2,}", re.sub(rf"\b{_CODE_GROUP}\b", " ", part))) > 1
+        for part in re.split(r"\s{2,}|\t|\|", line)
+    )
+
+
+def _without_conversion(total: str) -> str:
+    """Return the line of a total without the same amount in another currency."""
+    found = _CONVERSION.search(total)
+    if found is None:
+        return total
+    before, after = total[: found.start()], total[found.end() :]
+    # "CAD 50.00 (approx. USD 36.50)" begins with the amount of the invoice, "USD 36.50 (approx.)" does not.
+    return before if re.search(r"\d", before) and re.search(r"\d", after) else ""
+
+
+def _currency_of_remarks(totals: str, remarks: str, by_symbol: str | None) -> str | None:
+    """Return the currency when the totals have a symbol like ``$`` and only the remarks name a code.
+
+    A remark about the total ("Please pay CAD 50.00") says which dollars they are. With another
+    amount it may be a fee abroad, or the currency of the invoice: that stays open.
+    """
+    amounts = set(re.findall(r"\d[\d,]*\.\d\d", totals))
+    lines = [line for line in remarks.split("\n") if not _CONVERSION.search(line)]
+    codes = {code for line in lines for code in _codes_by_amount(line)}
+    of_total = {
+        code for line in lines if amounts & set(re.findall(r"\d[\d,]*\.\d\d", line)) for code in _codes_by_amount(line)
+    }
+    if len(of_total) == 1:
+        return of_total.pop()
+    return by_symbol if by_symbol in codes or not codes & _SHARED_SYMBOLS.get(by_symbol or "", set()) else None
 
 
 def _codes_by_amount(text: str) -> list[str]:
@@ -323,14 +417,14 @@ def _codes_by_amount(text: str) -> list[str]:
     return codes + _CODE_THEN_SYMBOL.findall(text) + ["CAD"] * len(_CANADIAN.findall(text))
 
 
-def _dollars_of_total(text: str) -> str | None:
+def _dollars_of_total(totals: str) -> str | None:
     """Return the currency of a total such as ``AU$50.00``: it says what the bare ``$`` of the items is.
 
     A total with a bare ``$`` as well leaves that open, as the other one can be a conversion.
     """
-    totals = [line for line in text.split("\n") if _TOTAL_LINE.match(line) and not _SUBTOTAL.match(line)]
-    named = {_DOLLARS[dollar] for line in totals for dollar in _DOLLAR.findall(line)}
-    bare = any("$" in _DOLLAR.sub(" ", line) for line in totals)
+    lines = [line for line in totals.split("\n") if not _SUBTOTAL.match(line)]
+    named = {_DOLLARS[dollar] for line in lines for dollar in _DOLLAR.findall(line)}
+    bare = any("$" in _DOLLAR.sub(" ", line) for line in lines)
     return named.pop() if len(named) == 1 and not bare else None
 
 
