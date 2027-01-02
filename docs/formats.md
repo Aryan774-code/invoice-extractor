@@ -8,9 +8,9 @@ The short version is in the [README](../README.md#what-it-extracts).
 | Field | How it is found |
 | --- | --- |
 | `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number, a date or a word such as `(Original)`. A sentence such as "Credit note CN-9 applied" on an invoice does not count |
-| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`) is kept with its spaces when nothing else stands in the column. On a credit note, `Credit Note No` and the like are tried first |
-| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Completion date`, ...) do not count. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out |
-| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:` or `Billed by:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)` or `INVOICE / BILL OF SUPPLY` |
+| `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`) is kept with its spaces when nothing else stands in the column. On a credit note, `Credit Note No`, `Credit Note Ref` and the like are tried first, then a plain `Number:` or `Document No:`. A number after `Original`, `Against` or `Reference to` is that of the invoice it corrects and is never used |
+| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Completion date`, ...) do not count. Nor does a `Date` or `dated` after the number of an order, quotation, delivery note, contract or original invoice, in the same column or the one to the left (`PO No: 88      Date: ...`), unless the line begins with the invoice's own number. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out |
+| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:` or `Billed by:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)`, `FINAL INVOICE` or `INVOICE / BILL OF SUPPLY`. If that line is a label such as `Bill To` or `Invoice Date`, there is no vendor |
 | `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date |
 | `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol (`$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$`, ...). A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
@@ -32,6 +32,10 @@ column may hold the invoice number and dates. Another label, a line such as
 `Invoice Date: ...`, a title or a date is never taken for a name: `From: 1 November
 2026   To: 30 November 2026` is a billing period. An `Attn:` line is skipped, unless
 only an address follows; then the person is the customer.
+
+The label may say more: `Customer Name`, `Client Details`, `Bill To Address`,
+`Buyer (Bill to)`, `Bill To / Ship To`, with or without a colon. A name ends where
+another field begins, if that has a colon: `Harbour Ltd Invoice Date: ...`.
 
 ## Number and date formats
 
@@ -140,9 +144,10 @@ file or folder ──> reader.py ──> text ──> extract.py ──> Invoice
   warnings and the output before relying on it.
 - English labels only.
 - PDF support reads the text layer. Scanned or photographed invoices need OCR,
-  which is not included. PDF handling has been tested only on simple
-  generated PDFs of one and two pages; multi-column layouts may come out in a
-  different line order.
+  which is not included. Above the item table, a wide gap between two words of
+  a PDF page separates columns. Columns that stand closer together than about
+  one and a half times the height of the text are read as one. PDF handling has
+  been tested only on generated PDFs of one and two pages, with up to four columns.
 - Item tables need a header line with names the parser knows. A column it does
   not know is ignored (with a warning) if the columns are clearly separated;
   otherwise rows may be read only partly. HSN/SAC codes are skipped without a
