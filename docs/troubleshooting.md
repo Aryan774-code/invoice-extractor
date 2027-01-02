@@ -101,7 +101,9 @@ for the amount (Amount, Total, Price, Value).
 The label is not one of those in [formats.md](formats.md). The vendor is
 taken from the first line of the header when there is no `From:` line, and stays
 empty when that line is a label with a value such as `Contract Ref: C-12` or a heading such as
-`Remit To`. The currency needs a symbol or an ISO code next to an amount.
+`Remit To`. The currency needs a symbol or an ISO code next to an amount. Neither is used when it is in
+doubt: a slogan in the first line is not taken for the vendor, and a `$` in the totals with
+`CAD` only in a remark is not taken for either dollar.
 
 **`invoice date ... is in the future`.** The check uses this machine's clock.
 
