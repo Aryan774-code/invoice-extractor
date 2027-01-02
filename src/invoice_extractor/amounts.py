@@ -197,7 +197,7 @@ _DECIMAL_COMMA = re.compile(r"(?<![\d.,])(?:\d+|\d{1,3}(?:[.\ue000 ]\d{3})+),\d{
 _CLEAR_SPACE_GROUPS = re.compile(
     rf"\d{GROUP_MARK}\d{{3}}|(?<!\S)\d{{1,3}}(?: \d{{3}}){{2,}}[.,]\d{{2}}(?!\d)"
     rf"|(?:\s\s|{_SYMBOL_CLASS}\s?)\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)"
-    rf"|^\s*(?:sub-?|grand )?total[^\d\n]*\s\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)",
+    rf"|^[^\S\n]*(?:sub-?|grand )?total[^\d\n]*\s\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)",
     re.IGNORECASE | re.MULTILINE,
 )
 _CLEAR_MARK_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:,\d{2,3})*,\d{3}\.|(?:\.\d{3})+,)\d{2}(?!\d)")
