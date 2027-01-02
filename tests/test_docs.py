@@ -170,8 +170,8 @@ def test_release_notes_are_the_changelog_section_of_this_version(capsys: pytest.
     script = _load("changelog_section")
     assert script.main([__version__]) == 0  # type: ignore[attr-defined]
     notes = capsys.readouterr().out
-    assert notes.startswith("Corrections from a review of 0.5.7.") and "### Fixed" in notes
-    assert "## 0.5.6" not in notes and "The output is unchanged." not in notes
+    assert notes.startswith("The same as 0.5.8, but faster with long files.") and "### Fixed" in notes
+    assert "## 0.5.8" not in notes and "The output is unchanged." not in notes
     assert script.main([f"v{__version__}"]) == 0  # type: ignore[attr-defined]
     assert capsys.readouterr().out == notes
     assert script.main(["9.9.9"]) == 1  # type: ignore[attr-defined]
