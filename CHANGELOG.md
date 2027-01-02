@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.5.6 - 2027-01-02
+
+Corrections from a review of the earlier versions. Most of these values were wrong
+without a warning. The output of every bundled sample is unchanged.
+
+### Fixed
+
+- **Canadian, Australian and other dollars still became US dollars** in some
+  places: `Total CAD: $50.00`, `Total SGD    $50.00`, `Total ($CAD) $50.00`,
+  `Total    $50.00 CDN`, and `Total AU$50.00` when the rows have a bare `$`.
+- **A credit note with its title on the right was read as an invoice**, with the
+  number of the invoice it corrects. That is the usual place beside the name of the
+  company. A `Credit Note No: CN-9` beside the number of an invoice is still a
+  reference, and nothing on a page with the title `INVOICE` changes its type.
+- **Copy marks, stamps and titles became the vendor**: `ORIGINAL FOR RECIPIENT`,
+  `DUPLICATE`, `PAID`, `CASH INVOICE`, `RETAIL / TAX INVOICE`, `RECEIPT`. They are
+  now skipped and the name below is used.
+- **Headings became names.** `Remit to`, `Bill From` and `Sold By` gave a vendor of
+  that name, and `Customer      Salesperson` gave the customer "Salesperson". `Bill
+  From`, `Invoice from`, `Service provider` and, for a company, `Sold by` are now
+  labels of the vendor.
+- **The first date on the page was used**: `Statement Date` or `Receipt Date` above
+  `Date`, `PO Issue Date`, `Permit issued` or `Last Invoice Date` above `Invoice
+  Date`, and `Previous balance due`, `Deposit due` or `Next service due` above `Due
+  Date`. The exact label now comes first.
+- **`GST Payable on Reverse Charge   0.00` was read as "reverse charge applies".**
+  Right invoices got a warning, and a total without its tax got none. Zero, `Nil` and
+  `-` now mean that it does not apply.
+- **A code in the tax column moved the quantity and the price into the description**:
+  `T1`, `S`, `GST`, `Exempt`, `No VAT`. Such rows are now read in full. So are
+  quantities and prices with a unit (`10 kg`, `2.00/kg`, `50.00 per week`) and, in a
+  PDF, a `Unit` column beside `Rate`, if quantity x unit price gives the amount.
+
+### Changes to existing output
+
+- `currency`, `document_type`, `invoice_number`, `vendor`, `customer`, `invoice_date`,
+  `due_date`, `reverse_charge` and the line items change in the cases above.
+- `vendor` and `invoice_date` can be `null`, with the warning "... not found", where a
+  wrong value was given: when the header has only a heading such as `Remit to`, and
+  when the only date is that of another paper. `due_date` can be `null`, without a
+  warning as before, when only something else is due.
+- Two kinds of documents get a new warning, so with `--strict` the exit code is then
+  non-zero: a row whose quantity and price are left in its description, and a header
+  without a title that names an invoice and then a credit note.
+
 ## 0.5.5 - 2027-01-02
 
 Corrections to what was read wrongly without a warning. The first one was new in

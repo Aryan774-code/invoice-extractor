@@ -85,6 +85,14 @@ on those rows. The amounts and totals are still read.
 row nor a wrapped description. It is left out; the rows-against-subtotal
 check will tell you if it mattered.
 
+**`item row ... does not match the table columns; only the description and the amount ... were read`.**
+The quantity and the price of that row are still in its description. The cause is often
+a price for another unit (`2.00/100`) or a word in a number column.
+
+**`document type is uncertain: the header names both an invoice and a credit note; read as an invoice`.**
+The header has no title `INVOICE` or `CREDIT NOTE`, and the numbers of both. If it is a
+credit note, its type and number are wrong here.
+
 **`no line items found`.** The table needs a header line with a name for the
 description column (Description, Item, Service, Details, Particulars) and one
 for the amount (Amount, Total, Price, Value).
@@ -92,8 +100,8 @@ for the amount (Amount, Total, Price, Value).
 **`invoice number not found`, `vendor not found`, `currency not found`.**
 The label is not one of those in [formats.md](formats.md). The vendor is
 taken from the first line of the header when there is no `From:` line, and stays
-empty when that line is a label with a value such as `Contract Ref: C-12`. The
-currency needs a symbol or an ISO code next to an amount.
+empty when that line is a label with a value such as `Contract Ref: C-12` or a heading such as
+`Remit To`. The currency needs a symbol or an ISO code next to an amount.
 
 **`invoice date ... is in the future`.** The check uses this machine's clock.
 
