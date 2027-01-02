@@ -298,6 +298,58 @@ _STAMP = re.compile(
     r"(?:\s+for\s+(?:the\s+)?(?:recipient|receiver|buyer|customer|consignee|transporter|supplier|seller|office))?)[)\]*\s]*$",
     re.IGNORECASE,
 )
+#: Greetings and notes that printed forms have above the name: "Thank you for your order!", "Subject to Pune
+#: Jurisdiction". The name of a company can begin like that ("Thank You Gifts", "Hello Fresh"), so each has to
+#: go on like a sentence or to end.
+_GREETING = re.compile(
+    r"^\W*(?:(?:many\s+)?(?:thank\s?you|thanks)(?:\s+(?:very|so)\s+much)?"
+    r"(?:\W*$|\s+for\s+(?:your|the|being|using|choosing|shopping|visiting|ordering|buying|working|trusting|doing)\b.*)"
+    r"|welcome(?:\W*$|\s+to\b.*)|(?:hello|hi|hey|dear)(?:\s+(?:there|all|sirs?|madam|customers?|clients?|friends?)\W*$|\b.*,$|\W*$)"
+    r"|good\s+(?:morning|afternoon|evening|day)\W*$|greetings(?:\W*$|\s+from\b.*)|(?:with\s+(?:our\s+)?compliments|best\s+wishes)\W*$"
+    r"|(?:season'?s\s+greetings|merry\s+(?:christmas|xmas)|happy\s+(?:new\s+year|holidays|christmas|diwali|easter|eid))[\W\d]*$"
+    r"|we\s+(?:(?:appreciate|value)\s+(?:your|you|the)|thank|hope|wish|look\s+forward)\b.*"
+    r"|your\s+(?:order|business|custom|payment|support)\s+(?:is|has|was|will)\b.*|here(?:'s|\s+is)\s+your\b.*"
+    r"|please\s+(?:find|pay|keep|retain|quote|see|note|read|remit|return|detach|send|make|contact|check|do\s+not)\b.*)$",
+    re.IGNORECASE,
+)
+_NOTE = re.compile(
+    r"^\W*(?:(?:all\s+)?(?:disputes?\s+(?:(?:is|are)\s+)?)?subject\s+to\b.*|.*\bjurisdiction(?:\s+only)?\W*$"
+    r"|e\.?\s*(?:&|and)\s*o\.?\s*e\.?|no\s+signature\s+(?:is\s+)?(?:required|needed)|this\s+(?:is|invoice|document)\b.*"
+    r"|(?:a\s+)?(?:computer|system|electronically)[\s-]generated\b.*"
+    r"|(?:since|est(?:d|ablished)?\.?)\s+(?:in\s+)?\d{4})\W*$",
+    re.IGNORECASE,
+)
+#: The heading of Indian and other forms: "|| Shree Ganesh ||", "Om Namah Shivaya", "Praise the Lord".
+#: Every word has to be one of these; "Shree Ganesh Traders" is a company.
+_DEVOTION = re.compile(
+    r"^(?:shr(?:i|ee)(?:ji)?|sri|om|aum|ja[iy]|nama(?:h|ha|ho)?|namo|namaskar|prasann?a?|ganesh(?:a|aya|ay)?|ganpati|krishna|ram(?:a|ji)?"
+    r"|radh[ae]y?|sita|swaminarayan|hanuman|bajrang|bali|durga|kali|la(?:x|ksh)mi|maha(?:la(?:x|ksh)mi|dev)|saraswati|sai|baba"
+    r"|mata|maa|di|ki|shiv(?:a|aya|ay)?|balaji|venkatesh(?:a|waraya)?|govinda?|hari|hare|vitthal|ambe|bhavani|guru|waheguru"
+    r"|satnam|ik|onkar|shubh|subh|labh|bismillah|bismillahir?|ir|ar|rahman(?:ir)?|rahim|raheem|786)$",
+    re.IGNORECASE,
+)
+#: The words that make one of it: "Hari Krishna" alone can be a person.
+_INVOCATION = re.compile(
+    r"^(?:shr(?:i|ee)(?:ji)?|sri|om|aum|ja[iy]|nama(?:h|ha|ho)?|namo|prasann?a?|waheguru|onkar|bismillah|bismillahir?|786|labh)$",
+    re.IGNORECASE,
+)
+_PRAYER = re.compile(
+    r"^\W*(?:in\s+the\s+name\s+of\s+(?:god|allah|the\s+lord)\b.*|praise\s+(?:the\s+lord|god)|god\s+(?:is\s+(?:great|good|love)"
+    r"|bless(?:\s+you)?)|in\s+god\s+we\s+trust|.*(?:\u0928\u092e[\u0903:]|\u092a\u094d\u0930\u0938\u0928\u094d\u0928)|\u0965.*\u0965)\W*$",
+    re.IGNORECASE,
+)
+#: Ornaments around such a heading.
+_FRAMED = re.compile(r"^(?:\|{1,2}|//|!!|\*+|\u0965|~+|-{2,})\s*(.+?)\s*(?:\|{1,2}|//|!!|\*+|\u0965|~+|-{2,})$")
+#: A slogan: "Quality You Can Trust", "Your Trusted Partner", "Customer Satisfaction Is Our Goal".
+_SLOGAN = re.compile(
+    r"\b(?:you|we)\s+(?:can|need|want|deserve|deliver|are|do|make\s+it)\b|\b(?:you|we)\s+(?:trust|care|love)\W*$"
+    r"|\b(?:is|are)\s+(?:our|your)\b|^(?:your|our)\b.*\b(?:partners?|satisfaction|priority|promise|goal|mission|choice|success)\b"
+    r"|\bserving\s+you\b",
+    re.IGNORECASE,
+)
+#: A line with more characters is a text, and not looked at further.
+_LONGEST_NAME = 150
+_SENTENCE_WORD = re.compile(r"\s(?:you|your|we|our|us|that|with|for|from|by|to|is|are|since|where|every)\s")
 #: "Some label: value". Up to three words, so that few names with a colon are caught.
 _LABEL_AND_VALUE = re.compile(r"^[^\s:]+(?:\s+[^\s:]+){0,2}\s*:(?:\s|$)")
 _ATTENTION = re.compile(r"^(?:attn|attention|c/o)\b\.?\s*:?\s*(.*)$", re.IGNORECASE)
@@ -778,11 +830,50 @@ def _find_party_alone(lines: list[str], label: re.Pattern[str]) -> str | None:
     return None
 
 
+def _is_note(text: str) -> bool:
+    """Whether ``text`` is a greeting, a legal note or a religious heading above the name of the vendor."""
+    addressed = re.match(r"\W*(?:welcome\s+to|(?:thank\s?you|thanks)\s+for\s+(?:choosing|using|shopping))\b", text, re.IGNORECASE)
+    if _ENDS_LEGAL.search(text):
+        return addressed is not None  # "Thank You Gifts Ltd", but not "Welcome to Acme Ltd"
+    if len(text) > _LONGEST_NAME:
+        return False
+    if _GREETING.match(text) or _NOTE.match(text) or _PRAYER.match(text):
+        return True
+    framed = _FRAMED.match(text)
+    words = (framed[1] if framed else text).split()
+    strong = framed or any(re.match(r"(?:nam[ao]|prasan|bismillah|waheguru|onkar|786)", word, re.IGNORECASE) for word in words)
+    return bool(strong) and _is_devotion(words)
+
+
+def _is_devotion(words: list[str]) -> bool:
+    return all(_DEVOTION.match(word) for word in words) and any(_INVOCATION.match(word) for word in words)
+
+
+def _is_slogan(text: str) -> bool:
+    """Whether ``text`` is a slogan or a sentence. It may be a name all the same, so it is not skipped."""
+    words = text.split()
+    if len(text) > _LONGEST_NAME:
+        return True
+    if _ENDS_LEGAL.search(text):
+        return False
+    if len(words) > 1 and _is_devotion(words):
+        return True  # "Jai Shree Ram" is an invocation or a shop
+    if _SLOGAN.search(text) or (len(words) > 2 and text[-1] in "!?"):
+        return True
+    # "Built to last.", "Printing with passion for you". "Made by Hand" and "Vistula Sp. z o.o." are names.
+    if len(words) < 3 or not words[-1][0].islower():
+        return False
+    ends = re.search(r"\s(?!bros|cie)[a-z]{3,}\.$", text)
+    return ends is not None or ("." not in text and _SENTENCE_WORD.search(text) is not None)
+
+
 def _beside_title(cells: list[tuple[int, str]]) -> str | None:
     """Return the name of the vendor in the columns to the right of the title, ``cells[0]``."""
     for _, cell in cells[1:]:
         text = _without_field(cell)
         if not _is_name(text) or ":" in text or _STREET.match(text) or _STAMP.match(text) or _is_code(text):
+            continue
+        if _is_note(text) or _is_slogan(text):
             continue
         # "Thank you for your business" is no name.
         if _ENDS_LEGAL.search(text) or not text.rsplit(None, 1)[-1][0].islower():
@@ -804,6 +895,7 @@ def _find_vendor(lines: list[str], number: str | None = None) -> str | None:
 
 
 def _first_name(lines: list[str], number: str | None) -> str | None:
+    noted = False  #: a greeting or a note stood above the name
     address = None  #: where an address beside the title begins; the lines below it go on with it
     for line in filter(None, lines):
         cells = _cells(line)
@@ -813,6 +905,11 @@ def _first_name(lines: list[str], number: str | None) -> str | None:
         if not candidate or candidate == number or RULE_LINE.match(candidate) or _is_own_date(candidate):
             continue
         if _STAMP.match(candidate):
+            continue
+        if _is_note(candidate):
+            noted = True
+            if (name := _beside_title(cells)) and _ENDS_LEGAL.search(name):
+                return name
             continue
         if _TITLE.match(candidate):
             if not any(ch.isdigit() for ch in candidate) and not _FIELD.match(candidate):
@@ -824,8 +921,15 @@ def _first_name(lines: list[str], number: str | None) -> str | None:
         label = _CUSTOMER.match(candidate)
         if ":" in candidate or not any(ch.isalpha() for ch in candidate) or not _is_name(candidate):
             return None
+        if _is_slogan(candidate) or (noted and not _can_follow_note(candidate, lines)):
+            return None
         return None if label and not label[1] else candidate
     return None
+
+
+def _can_follow_note(text: str, lines: list[str]) -> bool:
+    """Whether ``text`` below a greeting can be the vendor: no address, rest of the sentence or the customer."""
+    return not _STREET.match(text) and not text[0].islower() and text != _find_customer(lines)
 
 
 def _is_own_date(text: str) -> bool:
