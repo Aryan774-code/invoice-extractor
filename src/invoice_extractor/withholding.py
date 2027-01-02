@@ -116,6 +116,17 @@ _ANSWER_NO = re.compile(
     re.IGNORECASE,
 )
 _ANSWER_YES = re.compile(_FIELD_START + rf"(?:yes|y|true){_ANSWER_END}", re.IGNORECASE)
+#: "GST Payable on Reverse Charge   0.00": the line of an Indian invoice for the amount of that tax. Nothing
+#: is payable, so it does not apply. "VAT reverse charge   0.00" is a zero VAT because it applies.
+_TAX_ON_IT = re.compile(
+    r"(?:\bgst\b[^.;]{0,30}\b(?:on|under)|\btax\b[^.;]{0,30}\b(?:payable\s+(?:on|under)|subject\s+to))\s+(?:the\s+)?$",
+    re.IGNORECASE,
+)
+_ANSWER_ZERO = re.compile(
+    r"^[\s:=]*(?:(?:mechanism|basis)\b\s*)?(?:\(\s*(?:rcm|[a-z]{3}|rs\.?|\u20b9)\s*\)\s*)?[\s:=]*"
+    r"(?:(?:(?:rs\.?|inr|\u20b9)\s*)?0+(?:[.,]0+)?(?:\s*/-)?(?:\s*(?:inr|\u20b9))?|[:\s][-\u2013\u2014])(?:\s*$|\s{2,}|\t)",
+    re.IGNORECASE,
+)
 _DENIED_BEFORE = re.compile(r"\b(?:no|not|non|without|exempt\s+from|outside)\b[^.;]{0,30}$", re.IGNORECASE)
 
 _ONE = Decimal(1)
@@ -261,23 +272,31 @@ def _reverse_charge(lines: list[str]) -> bool | None:
     """Return what the document says about reverse charge: applies, does not, or nothing.
 
     "Reverse charge: No" and "Reverse charge: Yes" are answers and win over a
-    mere mention; a mention without an answer means that it applies.
+    mere mention; a mention without an answer means that it applies. Tax payable
+    "on reverse charge" of 0.00 means that it does not, if nothing else is said.
     """
     mentioned = False
+    zero = False
     answers: list[bool] = []
     for raw_line in lines:
         line = _totals.flatten_pipes(raw_line.replace(GROUP_MARK, " "))
         for match in _REVERSE_CHARGE.finditer(line):
+            if re.search(r"charge\s*\(\s*$", line[: match.start()], re.IGNORECASE):
+                continue  # "Reverse Charge (RCM)" is one mention
             after = _YES_NO_CHOICE.sub(" ", line[match.end() :])
             if _ANSWER_NO.match(after) or _DENIED_BEFORE.search(line[: match.start()]):
                 answers.append(False)
             elif _ANSWER_YES.match(after):
                 answers.append(True)
+            elif _ANSWER_ZERO.match(after) and _TAX_ON_IT.search(line[: match.start()]):
+                zero = True
             else:
                 mentioned = True
     if answers:
         return answers[0]
-    return True if mentioned else None
+    if mentioned:
+        return True
+    return False if zero else None
 
 
 def read_withholding(lines: list[str], rest: list[str], invoice: Invoice, style: NumberStyle) -> list[str]:
