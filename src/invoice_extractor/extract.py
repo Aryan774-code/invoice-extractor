@@ -147,6 +147,11 @@ def _value_below(lines: list[str], index: int, column: int) -> str:
     return ""
 
 
+def _filled(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Yield the lines that are not empty, with their index; an empty one has no label."""
+    return ((index, line) for index, line in enumerate(lines) if line)
+
+
 def _number_in(cell: str) -> str | None:
     """Return the invoice number ``cell`` consists of, or starts with if it has letters.
 
@@ -168,14 +173,14 @@ def _find_invoice_number(lines: list[str], credit_note: bool = False) -> str | N
         searches[:0] = [(_CREDIT_LABELLED, _CREDIT_LABEL_ALONE), (_CREDIT_LOOSE, _CREDIT_TITLE_ALONE)]
     loose = (_NUMBER_LOOSE, _CREDIT_LOOSE)
     for pattern, alone in searches:
-        for line in lines:
+        for line in filter(None, lines):
             for match in pattern.finditer(line):
                 token = match.group(1).rstrip(".-/_")
                 is_date = pattern in loose and parse_date(token) is not None
                 if any(ch.isdigit() for ch in token) and not is_date:
                     more = None if pattern in loose or not token.isdigit() else _MORE_DIGITS.match(line, match.end())
                     return token + more[0] if more else token
-        for index, line in enumerate(lines):
+        for index, line in _filled(lines):
             for column, cell in enumerate(_WIDE_GAP.split(line.strip())):
                 if alone.match(cell) and (number := _number_in(_value_below(lines, index, column))):
                     return number
@@ -195,7 +200,7 @@ def _labels(line: str, label: re.Pattern[str], credit_note: bool) -> Iterator[re
 def _find_date(
     lines: list[str], label: re.Pattern[str], dayfirst: bool, credit_note: bool = False
 ) -> ParsedDate | None:
-    for index, line in enumerate(lines):
+    for index, line in _filled(lines):
         for match in _labels(line, label, credit_note):
             text = line[match.end() :]
             if not text.strip() or line[: match.end()].endswith(("  ", "\t")):
@@ -212,7 +217,7 @@ def _find_date(
 
 def _find_unread_date(lines: list[str], label: re.Pattern[str], credit_note: bool) -> str | None:
     """Return the text after a "... date" label that should be a date but cannot be read as one."""
-    for index, line in enumerate(lines):
+    for index, line in _filled(lines):
         for match in _labels(line, label, credit_note):
             if "date" not in match[0].lower():
                 continue  # "Total due: 120.00"
@@ -289,9 +294,10 @@ def _party_at(lines: list[str], index: int, column: int, value: str) -> str | No
 
 def _find_party(lines: list[str], label: re.Pattern[str]) -> str | None:
     """Return the first name with ``label``; labels at the start of a line come first."""
+    rows = [(index, _cells(line)) for index, line in _filled(lines)]
     for first in (True, False):
-        for index, line in enumerate(lines):
-            for column, (_, cell) in enumerate(_cells(line)):
+        for index, cells in rows:
+            for column, (_, cell) in enumerate(cells):
                 match = label.match(cell) if first == (column == 0) else None
                 # "Customer" without a colon further right is a column of a table.
                 if match is None or not (first or ":" in cell or _PARTY_LABEL.match(cell)):
@@ -306,7 +312,7 @@ def _find_party(lines: list[str], label: re.Pattern[str]) -> str | None:
 def _find_vendor(lines: list[str]) -> str | None:
     if name := _find_party(lines, _VENDOR):
         return name
-    for line in lines:
+    for line in filter(None, lines):
         candidate = _first_column(line)
         if not candidate or _TITLE.match(candidate) or RULE_LINE.match(candidate):
             continue
@@ -355,7 +361,7 @@ def extract_invoice(
             f"lines longer than {MAX_LINE_LENGTH} characters were cut; {too_long} character(s) were not read"
         )
 
-    if any(_CREDIT_TITLE.match(_first_column(line)) for line in lines):
+    if any(_CREDIT_TITLE.match(_first_column(line)) for line in filter(None, lines)):
         invoice.document_type = "credit_note"
     credit_note = invoice.document_type == "credit_note"
     invoice.invoice_number = _find_invoice_number(lines, credit_note)
