@@ -116,6 +116,8 @@ _DETACHED_MINUS = re.compile(r"(?<=\s\s)-\s(?=\S*\d)")
 
 def is_totals_line(line: str) -> bool:
     """Whether ``line`` starts with one of the labels of the totals block."""
+    if not line or line.isspace():  # a file can have a million, and each line is asked about a dozen times
+        return False
     patterns = (_SUBTOTAL, _TAX, _TAX_TOTAL, _SHIPPING, _DISCOUNT, _ROUNDING, _TOTAL_BEFORE_TAX, *_TOTAL_LABELS)
     return any(pattern.match(line) for pattern in patterns)
 

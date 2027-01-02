@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.9 - 2027-01-02
+
+The same as 0.5.8, but faster with long files. Every value, warning and exit code is as in
+0.5.8, which has a tag but no package: its release stopped at a speed test.
+
+### Fixed
+
+- **Files with very many blank lines or page breaks were slow to read**, and slower still in
+  0.5.8. Every blank line was compared with all labels of the totals about a dozen times. Blank
+  lines are now skipped there: 300,000 page breaks take about 40% less time than in 0.5.7.
+
 ## 0.5.8 - 2027-01-02
 
 Corrections from a review of 0.5.7. Most of these values were wrong without a warning. The
