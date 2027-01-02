@@ -139,6 +139,15 @@ def test_other_megabyte_inputs_finish(filler: str) -> None:
     assert time.perf_counter() - started < 15.0  # a smoke test: it must not hang
 
 
+@pytest.mark.parametrize("blank", ["\n", " \n", "\t\n", "\r\n"])
+def test_many_blank_lines_are_fast(blank: str) -> None:
+    """Before, every blank line was searched again from each blank line above it."""
+    started = time.perf_counter()
+    invoice = extract_invoice(HEAD + blank * 20_000 + "Total  3 244,56\n", today=TODAY)
+    assert time.perf_counter() - started < 3.0
+    assert invoice.total == Decimal("3244.56")
+
+
 def test_long_lines_are_cut_with_a_warning() -> None:
     invoice = extract("Description  Amount\nWidget  $5.00\nTotal  $5.00\n" + "note " * 400 + "\n")
     assert invoice.total == Decimal("5.00")
