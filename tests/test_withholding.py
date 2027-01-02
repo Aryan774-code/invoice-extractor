@@ -573,3 +573,38 @@ def test_amount_payable_that_differs_from_a_total_already_net() -> None:
     assert validate_invoice(invoice, today=TODAY) == [
         "amount payable 850.00 does not match the total 900.00, which is already less withholding 100.00"
     ]
+
+
+# --- the amount of tax on reverse charge ------------------------------------------------
+
+INDIAN = (
+    "TAX INVOICE\nKaveri Traders\nInvoice No: KT-5\nDate: 14-12-2026\nBill To: Orion Foods Pvt Ltd\n\n"
+    "Description        HSN     Qty   Rate      Amount\nSteel sheet        7208    10    1,000.00  10,000.00\n\n"
+    "Total Amount Before Tax        Rs. 10,000.00\nAdd : CGST 9%                     900.00\n"
+    "Add : SGST 9%                     900.00\nTotal Amount After Tax         {total}\n{line}\n"
+)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["GST Payable on Reverse Charge       0.00", "GST Payable on Reverse Charge       0", "GST on Reverse Charge      Rs. 0.00",
+     "GST on Reverse Charge: Rs. 0/-", "GST Payable on Reverse Charge    \u20b90.00", "GST Payable on Reverse Charge   0.00 INR",
+     "GST Payable on Reverse Charge (RCM)   0.00", "GST Payable on Reverse Charge | 0.00", "GST Payable on Reverse Charge    -",
+     "GST Payable on Reverse Charge    Nil", "Amount of Tax Subject to Reverse Charge: 0.00",
+     "Tax payable under reverse charge: Rs. 0.00"],
+)  # fmt: skip
+def test_no_tax_on_reverse_charge_means_it_does_not_apply(line: str) -> None:
+    right = extract_invoice(INDIAN.format(total="11,800.00", line=line), today=TODAY)
+    assert (right.reverse_charge, right.warnings) == (False, [])
+    wrong = extract_invoice(INDIAN.format(total="10,000.00", line=line), today=TODAY)
+    assert any("totals do not add up" in warning for warning in wrong.warnings)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["GST Payable on Reverse Charge    1,800.00", "GST Payable on Reverse Charge    0.50", "GST payable on reverse charge",
+     "VAT reverse charge   0.00", "VAT 0% reverse charge    0.00", "VAT under reverse charge   0.00", "Reverse charge: VAT 0%",
+     "GST Payable on Reverse Charge    0.00\nReverse Charge: Yes"],
+)  # fmt: skip
+def test_reverse_charge_that_still_applies(line: str) -> None:
+    assert extract_invoice(INDIAN.format(total="11,800.00", line=line), today=TODAY).reverse_charge is True

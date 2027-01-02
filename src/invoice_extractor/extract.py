@@ -73,15 +73,16 @@ _PLAIN_NUMBER = re.compile(
 _CREDIT_TITLE_ALONE = re.compile(rf"^(?:tax\s+)?{_CREDIT}\s*[:#]?$", re.IGNORECASE)
 #: "INVOICE (ORIGINAL FOR RECIPIENT)", "INVOICE - COPY"
 _COPY = r"[(/\-\u2013\u2014]\s*(?:original|duplicate|triplicate|copy)\b.*"
-#: A line whose first column is the title "Credit Note", alone or with a number
-#: or date, makes the document one. "Credit note CN-9 applied" and "Credit note:
-#: on request" on an invoice do not.
+_CREDIT_KIND = r"(?:(?:tax|vat|gst|sales|commercial|invoice)\s+)?"
+#: A column that is the title "Credit Note", alone or with a number or date,
+#: makes the document one. "Credit note CN-9 applied" and "Credit note: on
+#: request" on an invoice do not.
 _CREDIT_TITLE = re.compile(
-    rf"^(?:tax\s+)?{_CREDIT}\s*(?:(?:number|num|no|id|date)\b\.?\s*(?:[:#].*|\S*\d.*|[A-Z]+\s\S*\d\S*)?"
+    rf"^{_CREDIT_KIND}{_CREDIT}\s*(?:(?:number|num|no|id|date)\b\.?\s*(?:[:#].*|\S*\d.*|[A-Z]+\s\S*\d\S*)?"
     rf"|[:#]\s*(?:\S*\d.*)?|\S*\d\S*|{_COPY})?$",
     re.IGNORECASE,
 )
-_CREDIT_TITLE_ONLY = re.compile(rf"^(?:tax\s+)?{_CREDIT}\s*(?:[:#]|{_COPY})?$", re.IGNORECASE)
+_CREDIT_TITLE_ONLY = re.compile(rf"^{_CREDIT_KIND}{_CREDIT}\s*(?:[:#]|{_COPY})?$", re.IGNORECASE)
 #: "INVOICE", "TAX INVOICE - COPY": with such a title first, the document is not a credit note.
 _INVOICE_TITLE_ONLY = re.compile(
     rf"^(?:(?:tax|vat|gst|sales|commercial)\s+)?invoice\s*(?:[:#]|{_COPY})?$", re.IGNORECASE
@@ -144,7 +145,41 @@ _OWN_DATE = re.compile(
     r"|sales?|transaction|creat(?:ed|ion)|generated|posting|current|today['\u2019]?s|the|our|and|number|no|num|ref|reference|original|copy|page)\.?$",
     re.IGNORECASE,
 )
-_WORD_BEFORE = re.compile(r"(?:^|[\s(])([^\W\d_][^\W\d_.'\u2019-]*\.?)\s+$")
+_WORD_BEFORE = re.compile(r"(?:^|[\s(])([^\W\d_](?:[^\W\d_.'\u2019]|-)*\.?)\s+$")
+#: What may stand before a date label in its column when the label is an exact one: "Date:", "Tax Invoice Date:",
+#: "Invoice No. 7 Date:". These are tried first, so that "Statement Date:" above "Date:" does not count.
+_EXACT_DATE = re.compile(
+    r"^\s*(?:(?:our|the|this)\s+)?"
+    r"(?:(?:(?:tax|vat|gst|sales|credit)\s+)*(?:invoice|inv|bill|billing|document|doc|note|memo)\b\.?"
+    r"(?:\s*(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?\s*(?:(?:was|is)\s+)?)?$",
+    re.IGNORECASE,
+)
+_EXACT_DUE = re.compile(
+    r"^\s*(?:(?:the|this|invoice|payment|total|amount|balance|net|full|is|in)\s+)*$", re.IGNORECASE
+)
+#: Before "Invoice Date": that of another invoice.
+_OTHER_INVOICE_DATE = re.compile(
+    r"\b(?:last|next|parent|master|first|second|prior|previous|earlier|original|related)\s+(?:tax\s+)?$", re.IGNORECASE
+)
+#: Before "Issue Date" or "issued": the papers that have such a date too, "Permit issued", "PO Issue Date".
+_OTHER_ISSUED = re.compile(
+    r"\b(?:(?:p\.?o|order|quote|quotation|estimate)\.?"
+    r"|(?:permit|licen[cs]e|policy|card|cheque|check|passport|certificate|report|ticket|visa|warrant|bond|lc|contract)"
+    r"(?:\s+(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?)\s+(?:(?:was|is)\s+)?$",
+    re.IGNORECASE,
+)
+#: Before "Date": "E-way Bill Date", "Bill of Lading Date", "Delivery Challan No: 5 Date".
+_OTHER_PAPER = re.compile(
+    r"\b(?:(?:e-?\s?)?way\s?-?bill|(?:shipping|air)\s+(?:way\s?)?bill|lading|challan|(?:previous|last|prior)\s+statement"
+    r"|payment\s+receipt)(?:\s+(?:(?:number|num|no|id)\b|#)?\.?\s*[:#]?\s*\S*\d\S*)?\s+$",
+    re.IGNORECASE,
+)
+#: Before "due": not the payment of this invoice. "Next service due", "Previous balance due", "Deposit due".
+_OTHER_DUE = re.compile(
+    r"\b(?:returns?|service|deposit|renewal|delivery|instal?lment|discount|inspection|report|filing|maintenance|goods"
+    r"|shipment|review|retainer)\s+$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\bdiscount\b.*$",
+    re.IGNORECASE,
+)
 _DUE_DATE = re.compile(
     r"\b(?:due date|payment due(?: date)?|pay(?:able)? by|due(?: by| on)?)\s*[:\-]?\s*",
     re.IGNORECASE,
@@ -184,19 +219,22 @@ _STREET = re.compile(r"\d+(?:[-/]\d+)?[A-Ea-e]?[\s,]")
 _ADDRESS_LABEL = re.compile(r"^[^:]*\baddress\b\s*(?::|$)", re.IGNORECASE)
 #: "Customer and supplier agree", "Customer is responsible for ...": a sentence, not a label.
 _PROSE = re.compile(r"^(?:and|or|is|are|has|have|will|must|shall|may|agrees?|of|satisfaction)\b")
+_VENDOR_WORD = r"(?:from|vendor|seller|supplier|(?:issued|billed) by|(?:bill(?:ed)?|invoiced?) from|service provider)"
 _VENDOR = re.compile(
-    rf"^\s*(?:from|vendor|seller|supplier|issued by|billed by)(?:['\u2019]s(?={_ASPECT}))?{_ASPECT}?\s*:\s*(.*)$",
+    rf"^\s*{_VENDOR_WORD}(?:['\u2019]s(?={_ASPECT}))?{_ASPECT}?\s*:\s*(.*)$",
     re.IGNORECASE,
 )
 #: The same words alone in their column. Only used above the item table, in a line of at most two columns.
-_VENDOR_ALONE = re.compile(rf"^(?:from|vendor|seller|supplier|issued by|billed by){_ASPECT}?$", re.IGNORECASE)
+_VENDOR_ALONE = re.compile(rf"^{_VENDOR_WORD}{_ASPECT}?$", re.IGNORECASE)
+#: On a marketplace it is the vendor, in a shop a salesperson ("Sold by: Jane Roe"). Used for a company only.
+_SOLD_BY = re.compile(r"^\s*sold by\b\s*:?\s*(.*)$", re.IGNORECASE)
 _TO_ALONE = re.compile(r"^to$", re.IGNORECASE)
 _CUSTOMER_ALONE = re.compile(rf"^(?:to|(?:customer|client|buyer){_ASPECT}?)$", re.IGNORECASE)
 #: A bare "To: Example Corp". Only used when no other customer label is found.
 _PLAIN_TO = re.compile(r"^\s*to\s*:\s*(.*)$", re.IGNORECASE)
 _PARTY_LABEL = re.compile(
     r"^(?:(?:ship|deliver|bill|sold|invoice)\w*[\s-]+to\b"
-    r"|(?:from|to|vendor|seller|supplier|issued by|billed by|customer|client|buyer|consignee)"
+    rf"|(?:{_VENDOR_WORD}|to|customer|client|buyer|consignee)"
     rf"(?:{_ASPECT}?{_ALSO}*\s*:|{_ALSO}+\s*$))",
     re.IGNORECASE,
 )
@@ -211,8 +249,13 @@ _FIELD = re.compile(
 )
 #: The heading of a block or a column, which is not a name: "Invoice Details", "Address".
 _HEADING = re.compile(
-    r"^(?:(?:invoice|order|payment|delivery|shipping|bank|account|contact|company|project|billing|supplier|seller"
-    r"|vendor|customer|client|buyer|consignee)\s+)?(?:details|information|info|summary|address|contact|name)$",
+    r"^(?:(?:(?:invoice|order|payment|delivery|shipping|bank|account|contact|company|project|billing|supplier|seller"
+    r"|vendor|customer|client|buyer|consignee|site|service|job)\s+)?(?:details|information|info|summary|address|contact"
+    r"|name|location|period|method)"
+    r"|(?:remit(?:tance)?|pay(?:able|ment)?|sent|send(?:\s+payment)?|returns?)\s+to|for|consignor|attention|order|credit"
+    r"|sales\s?(?:person|rep(?:resentative)?)|account\s+manager|(?:ship(?:ped|ping)?|delivery)\s+via|job(?:\s+site)?|site"
+    r"|project|property|description|particulars|reference|(?:payment\s+)?terms|tracking\s+(?:number|no\.?|id)"
+    r"|f\.?o\.?b\.?|incoterms?|sold\s+by)$",
     re.IGNORECASE,
 )
 #: A field that follows a name after a single space, as in the text of some PDFs:
@@ -247,9 +290,12 @@ _VALUE = re.compile(r"[^\w\s]*\d")
 #: "info@example.com", "www.example.com"
 _ONLINE = re.compile(r"\S+@\S|https?:|www\.", re.IGNORECASE)
 _ON_RECEIPT = re.compile(r"^(?:due|payable)\s+(?:up)?on\b", re.IGNORECASE)
-#: Stamps beside the title, which are not the name of the vendor.
+#: Stamps and copy marks above or beside the title, which are not the name of the vendor.
 _STAMP = re.compile(
-    r"^(?:(?:un)?paid(?:\s+in\s+full)?|original|copy|duplicate|triplicate|draft|void|overdue|cancell?ed|final|reminder)$",
+    r"^[(\[*\s]*(?:(?:un)?paid(?:\s+in\s+full)?|draft|void|(?:past\s+)?(?:over)?due|cancell?ed|final|reminder"
+    r"|(?:(?:original|duplicate|triplicate|quadruplicate|extra|office|file|customer|transporter|supplier)(?:'s)?\s+)?copy"
+    r"|(?:original|duplicate|triplicate|quadruplicate)"
+    r"(?:\s+for\s+(?:the\s+)?(?:recipient|receiver|buyer|customer|consignee|transporter|supplier|seller|office))?)[)\]*\s]*$",
     re.IGNORECASE,
 )
 #: "Some label: value". Up to three words, so that few names with a colon are caught.
@@ -260,13 +306,15 @@ _NAME_LABEL = re.compile(r"^(?:(?:company|business|customer|client|buyer)\s+)?na
 _TITLE = re.compile(
     r"^\s*(?:(?:(?:tax|vat|gst|sales|commercial|pro\s?-?forma|final|interim|partial|retail|service|export|customer|monthly"
     r"|annual|recurring|deposit|corrected|corrective|revised|original|duplicate|simplified|standard|electronic"
-    rf"|self[\s-]?billing)\s+){{0,3}}(?:invoice|{_CREDIT})"
+    r"|self[\s-]?billing|cash|credit|bill|memo|sales\s+order|purchase|freelance|consulting|hotel|rental|contractor|progress"
+    rf"|your|invoice)(?:\s+|\s*/\s*)){{0,3}}(?:(?:e-?)?invoice|{_CREDIT})"
     r"(?:\s*(?:(?:number|no|num|id)\b|#|\d).*|\s+dated?\b.*\d.*"
     rf"|\s+(?=\S*\d)\S+(?:\s+(?:[(/\-\u2013\u2014]|dated?\b|page\b).*)?|\s*{_COPY}|\s+(?:original|duplicate|copy)"
     r"|(?:\s*[(/]|\s+[\-\u2013\u2014]|\s+for\b)"
     rf"(?!.*\b{_LEGAL}).*"
     r"|\s+(?:summary|statement|details|and\s+receipt))?"
-    r"|(?:customer|client|office|file)\s+copy|bill\s+of\s+supply|statement\s+of\s+account"
+    r"|(?:customer|client|office|file)\s+copy|bill\s+of\s+supply|statement(?:\s+of\s+account)?"
+    r"|(?:(?:cash|sales|payment|official)\s+)?(?:bill|receipt)|(?:cash|credit)\s+memo"
     r"|page\s+\d+(?:\s*(?:of|/)\s*\d+)?)\s*$",
     re.IGNORECASE,
 )
@@ -417,15 +465,41 @@ def _names_other_date(before: str) -> bool:
     return _name_before(own.strip(), complete=False) is None
 
 
+def _is_of_something_else(own: str, found: str, label: re.Pattern[str]) -> bool:
+    """Whether ``own``, the text before the label ``found`` in its column, makes it the date of something else."""
+    if label is _DUE_DATE:
+        return _OTHER_DUE.search(own) is not None
+    if found.startswith("invoice"):
+        return _OTHER_INVOICE_DATE.search(own) is not None
+    if label is _PLAIN_DATE:
+        # The "Date" of "Last Invoice Date" and of "Permit Issue Date".
+        word = re.search(r"\b(invoice|issue)\s+$", own, re.IGNORECASE)
+        if word and (_OTHER_INVOICE_DATE if word[1].lower() == "invoice" else _OTHER_ISSUED).search(own[: word.start()]):
+            return True
+        return _OTHER_PAPER.search(own) is not None
+    if "issue" not in found:
+        return False
+    if _OTHER_ISSUED.search(own):
+        return True
+    # "Crane issued: 5 October 2026", but not "This invoice was issued on ...".
+    return not re.search(r"\b(?:was|is|been)\s+$", own, re.IGNORECASE) and _names_other_date(own)
+
+
 def _labels(
-    line: str, label: re.Pattern[str], credit_note: bool, beside_order: bool = False
+    line: str, label: re.Pattern[str], credit_note: bool, beside_order: bool = False, exact: bool = False
 ) -> Iterator[re.Match[str]]:
     """Yield the places of ``label`` in ``line``, without those that name another document's date.
 
-    With ``beside_order`` a plain "Date:" next to the number of an order counts.
+    With ``beside_order`` a plain "Date:" next to the number of an order counts. With ``exact`` only
+    a label without other words before it does.
     """
     for match in islice(label.finditer(line), MAX_LABELS):
         if match.groupdict().get("other"):
+            continue
+        own = _last_column(line[: match.start()])
+        if exact and not (_EXACT_DUE if label is _DUE_DATE else _EXACT_DATE).match(own):
+            continue
+        if _is_of_something_else(own, match[0].lower(), label):
             continue
         if (
             label is _PLAIN_DATE
@@ -445,9 +519,10 @@ def _find_date(
     dayfirst: bool,
     credit_note: bool = False,
     beside_order: bool = False,
+    exact: bool = False,
 ) -> ParsedDate | None:
     for index, line in _filled(lines):
-        for match in _labels(line, label, credit_note, beside_order):
+        for match in _labels(line, label, credit_note, beside_order, exact):
             text = line[match.end() :]
             if not text.strip() or line[: match.end()].endswith(("  ", "\t")):
                 # Nothing right after the label: look below it, then further right.
@@ -484,6 +559,18 @@ def _first_column(line: str) -> str:
 def _last_column(line: str) -> str:
     """Return the text after the last wide gap."""
     return re.split(r"\s{3,}|\t", line)[-1]
+
+
+def _is_heading(text: str) -> bool:
+    """Whether ``text`` is the label of a column without its value: "Terms", "Order Date", "Bill To"."""
+    return bool(
+        _HEADING.match(text)
+        or _VENDOR_ALONE.match(text)
+        or _CUSTOMER_ALONE.match(text)
+        or _PARTY_LABEL.match(text)
+        or (_FIELD.match(text) and not any(ch.isdigit() for ch in text))
+        or all(map(_is_label_word, text.split()))
+    )
 
 
 def _is_label_word(word: str) -> bool:
@@ -623,7 +710,11 @@ def _is_below(lines: list[str], index: int, column: int, cells: list[tuple[int, 
     list: "Bill To   Harbour Ltd" and then "Sales Rep   Jane Roe".
     """
     if not re.search(r"\bto\s*:?$", cells[column][1], re.IGNORECASE):
-        return False
+        # "Customer   Crane Operator": a company right below the label, and none beside it.
+        row = _cells(lines[index + 1]) if index + 1 < len(lines) else []
+        text = _without_field(_cell_below(cells, column, row)) if row else ""
+        company = _ENDS_LEGAL.search(text) and _is_name(text) and not _LABEL_AND_VALUE.match(text)
+        return bool(company) and not _ENDS_LEGAL.search(beside)
     rows = [row for line in lines[index + 1 : index + 1 + _BLOCK_LINES] if (row := _cells(line))]
     text, street = [*(_without_field(_cell_below(cells, column, row)) for row in rows[:2]), "", ""][:2]
     if not _is_name(text) or _LABEL_AND_VALUE.match(text) or _STREET.match(text):
@@ -706,7 +797,10 @@ def _find_vendor(lines: list[str], number: str | None = None) -> str | None:
     """
     if name := _find_party(lines, _VENDOR):
         return name
-    return _first_name(lines, number) or _find_party_alone(lines, _VENDOR_ALONE)
+    if name := _first_name(lines, number) or _find_party_alone(lines, _VENDOR_ALONE):
+        return name
+    name = _find_party(lines[: lines_above_table(lines)], _SOLD_BY)
+    return name if name and _ENDS_LEGAL.search(name) else None
 
 
 def _first_name(lines: list[str], number: str | None) -> str | None:
@@ -717,6 +811,8 @@ def _first_name(lines: list[str], number: str | None) -> str | None:
             continue
         candidate = _without_field(_first_column(line))
         if not candidate or candidate == number or RULE_LINE.match(candidate) or _is_own_date(candidate):
+            continue
+        if _STAMP.match(candidate):
             continue
         if _TITLE.match(candidate):
             if not any(ch.isdigit() for ch in candidate) and not _FIELD.match(candidate):
@@ -744,8 +840,8 @@ def _find_customer(lines: list[str]) -> str | None:
     return _find_party(lines, _CUSTOMER) or _find_party(lines, _PLAIN_TO) or _find_party_alone(lines, _CUSTOMER_ALONE)
 
 
-def _is_credit_note(lines: list[str]) -> bool:
-    """Whether the title of the document is "Credit Note".
+def _is_credit_note(lines: list[str]) -> bool | None:
+    """Whether the title of the document is "Credit Note", or ``None`` if its header leaves that open.
 
     An invoice can name one in an item, in its totals or in a remark ("Credit note CN-9").
     So the title with a number counts only above the items, and neither counts below the title
@@ -754,6 +850,7 @@ def _is_credit_note(lines: list[str]) -> bool:
     """
     above = lines_above_table(lines)
     numbered = False
+    open_ = False
     for index, line in _filled(lines):
         cells = [cell for _, cell in _cells(line)]
         first = _first_column(line)
@@ -764,7 +861,34 @@ def _is_credit_note(lines: list[str]) -> bool:
         if any(_INVOICE_TITLE_ONLY.match(cell) for cell in cells):
             return False
         numbered = numbered or any(_NUMBER_LABELLED.match(cell) or _LABEL_ALONE.match(cell) for cell in cells)
-    return False
+        if index < above:
+            title = _credit_title_on_the_right(lines[:above], index)
+            if title:
+                return True
+            open_ = open_ or title is None
+    return None if open_ else False
+
+
+def _credit_title_on_the_right(header: list[str], index: int) -> bool | None:
+    """Whether a column after the first one of line ``index`` is the title "Credit Note".
+
+    There "Credit Note No: CN-9" can also be a reference on an invoice. It is one below the title of
+    an invoice. After the number of an invoice it can be either, which is ``None``.
+    """
+    cells = _WIDE_GAP.split(header[index].strip())
+    found = next((cell for cell in cells[1:] if _CREDIT_TITLE.match(cell)), None)
+    if found is None:
+        return False
+    if _CREDIT_TITLE_ONLY.match(found) and not found.endswith(":"):
+        # "Order   Credit Note   Terms" is a row of labels.
+        return not any(_is_heading(cell) for cell in cells if cell != found)
+    if not any(ch.isdigit() for ch in found):
+        return False
+    titled = any(_INVOICE_TITLE_ONLY.match(cell) for line in header for _, cell in _cells(line))
+    before = (cell for line in header[: index + 1] for cell in _WIDE_GAP.split(line.strip()))
+    if titled:
+        return False
+    return None if any(_OWN_NUMBER.match(cell) and "credit" not in cell.lower() for cell in before) else True
 
 
 def extract_invoice(
@@ -802,19 +926,30 @@ def extract_invoice(
             f"lines longer than {MAX_LINE_LENGTH} characters were cut; {too_long} character(s) were not read"
         )
 
-    if _is_credit_note(lines):
+    is_credit_note = _is_credit_note(lines)
+    if is_credit_note is None:
+        invoice.warnings.append(
+            "document type is uncertain: the header names both an invoice and a credit note; read as an invoice"
+        )
+    credit_note = bool(is_credit_note)
+    if credit_note:
         invoice.document_type = "credit_note"
-    credit_note = invoice.document_type == "credit_note"
     invoice.invoice_number = _find_invoice_number(lines, credit_note)
     invoice.vendor = _find_vendor(lines, invoice.invoice_number)
     invoice.customer = _find_customer(lines)
     invoice.currency = detect_currency(re.sub(r" {3,}", "  ", text))
 
     invoice_date = (_CREDIT_DATE, _PLAIN_DATE, _INVOICE_DATE) if credit_note else (_INVOICE_DATE, _PLAIN_DATE)
+    header = lines[: lines_above_table(lines)]
     for field_name, labels in (("invoice_date", invoice_date), ("due_date", (_DUE_DATE,))):
         parsed, unread = None, None
         for label in labels:
-            parsed = _find_date(lines, label, dayfirst, credit_note)
+            # An exact label counts before one with other words. A "Date" below the header can be a column.
+            parsed = (
+                _find_date(header, label, dayfirst, credit_note, exact=True)
+                or (_find_date(lines, label, dayfirst, credit_note, exact=True) if label is _DUE_DATE else None)
+                or _find_date(lines, label, dayfirst, credit_note)
+            )
             if parsed is not None:
                 break
             unread = unread or _find_unread_date(lines, label, credit_note)

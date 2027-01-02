@@ -52,11 +52,11 @@ PAGE_MARK = "\ue001"
 _FIXED_SPACES = "\u00a0\u202f\u2007\u2009"
 _APOSTROPHES = "'\u2019"
 
-_SYMBOL_CLASS = "[" + re.escape("".join(CURRENCY_SYMBOLS)) + "]"
+SYMBOL_CLASS = "[" + re.escape("".join(CURRENCY_SYMBOLS)) + "]"
 _CODE_GROUP = "(?:" + "|".join(CURRENCY_CODES + _WORDLIKE_CODES) + ")"
 _DOLLAR_GROUP = "(?:" + "|".join(re.escape(d) for d in sorted(_DOLLARS, key=len, reverse=True)) + ")"
-_BEFORE = rf"(?:\b{_CODE_GROUP}(?:\s?{_SYMBOL_CLASS})?|\b{_DOLLAR_GROUP}|{_SYMBOL_CLASS}|\bRs\.?)\s?"
-_AFTER = rf"(?:\s?(?:{_CODE_GROUP}\b|{_SYMBOL_CLASS}(?!\d)))"
+_BEFORE = rf"(?:\b{_CODE_GROUP}(?:\s?{SYMBOL_CLASS})?|\b{_DOLLAR_GROUP}|{SYMBOL_CLASS}|\bRs\.?)\s?"
+_AFTER = rf"(?:\s?(?:{_CODE_GROUP}\b|{SYMBOL_CLASS}(?!\d)))"
 
 #: Regex source for the digits of one number, grouping and decimals included.
 DIGITS_PATTERN = rf"(?:\d{{1,3}}(?:[{GROUP_MARK}{_APOSTROPHES}]\d{{3}})+(?!\d)(?:[.,]\d+)?|\d[\d.,]*)"
@@ -66,7 +66,7 @@ DIGITS_PATTERN = rf"(?:\d{{1,3}}(?:[{GROUP_MARK}{_APOSTROPHES}]\d{{3}})+(?!\d)(?
 #: symbol, so that "Model X (2026)" is not read as an amount.
 MONEY_PATTERN = (
     rf"(?:-?(?:{_BEFORE})?-?{DIGITS_PATTERN}(?:/-|-(?!\w))?{_AFTER}?"
-    rf"|(?:{_BEFORE})?\((?=[^)]*(?:[.,]\d\d|{_SYMBOL_CLASS}))\s?(?:{_BEFORE})?{DIGITS_PATTERN}\s?\){_AFTER}?)"
+    rf"|(?:{_BEFORE})?\((?=[^)]*(?:[.,]\d\d|{SYMBOL_CLASS}))\s?(?:{_BEFORE})?{DIGITS_PATTERN}\s?\){_AFTER}?)"
 )
 
 _EXPLICIT_CURRENCY = re.compile(rf"\bcurrency\s*[:\-]?\s*({_CODE_GROUP})\b", re.IGNORECASE)
@@ -78,13 +78,25 @@ _MONEY_WORD = (
 )
 _CODE_BY_AMOUNT = re.compile(
     # "CAD 50.00", "CAD $50.00", "CAD -$50.00"
-    rf"\b({_CODE_GROUP})\s?-?(?:{_SYMBOL_CLASS}\s?)?-?(?=\d)|(?:(?<=\d)|(?<=\d[)\-]))\s?({_CODE_GROUP})\b"
-    rf"|(?i:\b{_MONEY_WORD})[ \t]*[(\[]({_CODE_GROUP})[)\]]"
+    rf"\b({_CODE_GROUP})\s?-?(?:{SYMBOL_CLASS}\s?)?-?(?=\d)|(?:(?<=\d)|(?<=\d[)\-]))\s?({_CODE_GROUP})\b"
+    rf"|(?i:\b{_MONEY_WORD})[ \t]*[(\[](?:{SYMBOL_CLASS}\s?)?({_CODE_GROUP})(?:\s?{SYMBOL_CLASS})?[)\]]"
     # "Total NOK     51 000,63": the code between a money word and its amount.
     rf"|(?i:\b{_MONEY_WORD})[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
     # "Total credit EUR   2.152,12", "Amount to pay NOK   21 771,25": the same with a
     # label of up to three words, which must then begin the line.
     rf"|(?im:^[ \t]*{_MONEY_WORD})(?:[ \t][a-z]+){{1,2}}[ \t]+({_CODE_GROUP})(?=[ \t]*:?[ \t]*[-(]?\d)"
+)
+#: The same before a symbol, where the label begins its column: "Total CAD: $50.00", "Total SGD    -$50.00".
+#: "Drawing fee CAD    $50.00" can be an item.
+_CODE_THEN_SYMBOL = re.compile(
+    rf"(?im:(?:^|\t|\||[ ]{{2}})[ ]*{_MONEY_WORD}(?:[ \t][a-z]+){{0,2}}?)[ \t]+({_CODE_GROUP})"
+    rf"[ \t]*:?[ \t]*[-(]?{SYMBOL_CLASS}[ \t]?-?\d"
+)
+#: "CDN" is Canadian dollars only next to a "$" or after the label of an amount; "5 CDN nodes" are goods.
+_CANADIAN = re.compile(
+    r"\$[ \t]?-?\d[\d.,]*\)?\s{0,2}\(?CDN\b"
+    rf"|(?im:(?:^|\t|\||[ ]{{2}})[ ]*{_MONEY_WORD}(?:[ \t][a-z]+){{0,2}}?)[ \t]+\(?CDN\)?[ \t]*:?[ \t]*[-(]?"
+    r"(?:\$[ \t]?-?\d|\d[\d,]*\.\d\d\b)"
 )
 #: A code named in words, or alone in a cell ("Amount    EUR"). A code inside
 #: ordinary text ("CAD drafting", "RON SMITH") says nothing about the currency.
@@ -97,6 +109,7 @@ _CODE_NAMED = re.compile(
 _TOTAL_LINE = re.compile(
     r"[ \t|]*(?:sub[ -]?|grand |invoice )?(?:total|amount (?:due|payable|to pay)|balance due)\b", re.IGNORECASE
 )
+_SUBTOTAL = re.compile(r"[ \t|]*sub", re.IGNORECASE)
 _DOLLAR = re.compile(rf"\b({_DOLLAR_GROUP})")
 _RUPEES = re.compile(r"\bRs\.?\s?(?=-?\d)", re.IGNORECASE)
 
@@ -175,7 +188,7 @@ def parse_amount(text: str, style: NumberStyle | None = None) -> Decimal | None:
     negative = (
         "-" in before
         or ("(" in before and ")" in after)
-        or re.match(rf"-(?:\s|\)|$|{_SYMBOL_CLASS}|[A-Z])", after) is not None
+        or re.match(rf"-(?:\s|\)|$|{SYMBOL_CLASS}|[A-Z])", after) is not None
     )
 
     digits = _plain_digits(match.group(0), decimal_comma=style is not None and style.decimal_comma)
@@ -201,7 +214,7 @@ _DECIMAL_COMMA = re.compile(r"(?<![\d.,])(?:\d+|\d{1,3}(?:[.\ue000 ]\d{3})+),\d{
 #: The last alternative is a total such as "Subtotal 3 244,56": no quantity can precede it.
 _CLEAR_SPACE_GROUPS = re.compile(
     rf"\d{GROUP_MARK}\d{{3}}|(?<!\S)\d{{1,3}}(?: \d{{3}}){{2,}}[.,]\d{{2}}(?!\d)"
-    rf"|(?:\s\s|{_SYMBOL_CLASS}\s?)\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)"
+    rf"|(?:\s\s|{SYMBOL_CLASS}\s?)\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)"
     rf"|^[^\S\n]*(?:sub-?|grand )?total[^\d\n]*\s\d{{1,3}} \d{{3}}[.,]\d{{2}}(?!\d)",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -285,6 +298,8 @@ def detect_currency(text: str) -> str | None:
     by_amount = _codes_by_amount(text)
     symbols = _symbols(text)
     by_symbol = _most_frequent(symbols) if symbols else None
+    if by_symbol == "USD" and "US$" not in text:
+        by_symbol = _dollars_of_total(text) or by_symbol
     if by_amount:
         by_code = max(by_amount, key=lambda code: (by_amount.count(code), -_code_rank(code)))
         if by_symbol in (None, by_code) or by_code in _SHARED_SYMBOLS.get(by_symbol or "", ()):
@@ -304,7 +319,19 @@ def detect_currency(text: str) -> str | None:
 
 
 def _codes_by_amount(text: str) -> list[str]:
-    return [code for groups in _CODE_BY_AMOUNT.findall(text) for code in groups if code]
+    codes = [code for groups in _CODE_BY_AMOUNT.findall(text) for code in groups if code]
+    return codes + _CODE_THEN_SYMBOL.findall(text) + ["CAD"] * len(_CANADIAN.findall(text))
+
+
+def _dollars_of_total(text: str) -> str | None:
+    """Return the currency of a total such as ``AU$50.00``: it says what the bare ``$`` of the items is.
+
+    A total with a bare ``$`` as well leaves that open, as the other one can be a conversion.
+    """
+    totals = [line for line in text.split("\n") if _TOTAL_LINE.match(line) and not _SUBTOTAL.match(line)]
+    named = {_DOLLARS[dollar] for line in totals for dollar in _DOLLAR.findall(line)}
+    bare = any("$" in _DOLLAR.sub(" ", line) for line in totals)
+    return named.pop() if len(named) == 1 and not bare else None
 
 
 def _symbols(text: str) -> list[str]:

@@ -172,6 +172,13 @@ the document; the first answer counts. Another field may follow the answer on
 the line (`Reverse Charge : No      Place of Supply : Delhi`). In "Reverse
 charge: No VAT charged" the "No" belongs to the VAT and is not an answer.
 
+Many Indian invoices have a line for the amount of that tax. `GST Payable on
+Reverse Charge   0.00` (also `0`, `Nil` or `-`) means that it *does not apply*,
+unless another line says that it does; with another amount it applies. The same
+holds for `Tax payable under reverse charge` and `Amount of Tax Subject to
+Reverse Charge`. `VAT reverse charge   0.00` is different: the VAT is zero
+because the reverse charge applies.
+
 ## Validation
 
 The check of the totals now accepts:
