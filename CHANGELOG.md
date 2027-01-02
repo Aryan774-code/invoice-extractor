@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 - 2027-01-02
+
+The output is unchanged.
+
+### Fixed
+
+- **A file with thousands of blank lines in a row took very long.** 8,000 of them
+  took 5 seconds, and the time grew much faster than the file. It now grows evenly
+  with the size of the file, and the same file takes a fraction of a second.
+
 ## 0.5.2 - 2027-01-01
 
 Corrections to the names and dates in the header. They were wrong without a
