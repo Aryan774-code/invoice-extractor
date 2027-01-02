@@ -108,3 +108,71 @@ def test_pdf_with_extra_columns_and_two_taxes(tmp_path: Path) -> None:
     assert [line.label for line in invoice.taxes] == ["CGST", "SGST"]
     assert (invoice.tax, invoice.total) == (Decimal("22140.00"), Decimal("145140.00"))
     assert (invoice.invoice_number, invoice.currency, invoice.warnings) == ("GT-7", "INR", [])
+
+
+TABLE = [
+    "",
+    "Description                 Qty   Unit Price    Amount",
+    "Pallet freight, zone A        2      $150.00   $300.00",
+    "Total                                          $300.00",
+]
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        [
+            "Acme Ltd",
+            "Bill To:                      Invoice Number: INV-2041",
+            "Harbour Ltd                   Invoice Date: 1 December 2026",
+            "14 Harbour Lane               Due Date: 31 December 2026",
+        ],
+        [
+            "Acme Ltd",
+            "Invoice Number: INV-2041            Bill To:",
+            "Invoice Date: 1 December 2026       Harbour Ltd",
+            "Due Date: 31 December 2026          14 Harbour Lane",
+        ],
+        [
+            "INVOICE",
+            "From:               Bill To:            Invoice Number: INV-2041",
+            "Acme Ltd            Harbour Ltd         Invoice Date: 1 December 2026",
+            "2 Quay Street       14 Harbour Lane     Due Date: 31 December 2026",
+        ],
+        [
+            "Acme Ltd",
+            "Bill To: Harbour Ltd",
+            "Invoice Number       Invoice Date         Due Date",
+            "INV-2041             1 December 2026      31 December 2026",
+        ],
+        # One column was right before.
+        [
+            "Acme Ltd",
+            "Invoice Number: INV-2041",
+            "Invoice Date: 1 December 2026",
+            "Due Date: 31 December 2026",
+            "Bill To: Harbour Ltd",
+        ],
+    ],
+    ids=["dates on the right", "customer on the right", "three columns", "labels in a row", "one column"],
+)
+def test_the_columns_of_a_pdf_header_stay_apart(tmp_path: Path, header: list[str]) -> None:
+    pytest.importorskip("pdfplumber")
+    path = tmp_path / "columns.pdf"
+    path.write_bytes(build_pdf(header + TABLE))
+
+    invoice = extract_invoice(read_pdf(path), today=TODAY)
+
+    assert (invoice.vendor, invoice.customer) == ("Acme Ltd", "Harbour Ltd")
+    assert invoice.invoice_number == "INV-2041"
+    assert (invoice.invoice_date, invoice.due_date) == (date(2026, 12, 1), date(2026, 12, 31))
+    assert (len(invoice.line_items), invoice.total) == (1, Decimal("300.00"))
+
+
+def test_only_the_lines_above_the_table_of_a_pdf_are_spaced(tmp_path: Path) -> None:
+    pytest.importorskip("pdfplumber")
+    path = tmp_path / "invoice.pdf"
+    path.write_bytes(build_pdf([["Acme Ltd          Leeds", *TABLE], ["Bank          12-34-56"]]))
+    first, second = read_pdf(path).split("\f")
+    assert first.split("\n") == ["Acme Ltd   Leeds", *(" ".join(line.split()) for line in TABLE[1:])]
+    assert second == "Bank 12-34-56"

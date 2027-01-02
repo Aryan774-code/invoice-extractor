@@ -367,3 +367,153 @@ def test_dates_of_the_work_are_not_the_invoice_date(label: str) -> None:
 )
 def test_an_invoice_number_printed_in_groups(text: str, expected: str) -> None:
     assert extract_invoice(text, today=TODAY).invoice_number == expected
+
+
+@pytest.mark.parametrize("word", ["Customer", "Client", "Buyer"])
+@pytest.mark.parametrize(
+    "label",
+    ["{} Name: ", "{} Name:\n", "{} Name\n", "{} Name   ", "{} Details\n", "{} Details: ", "{} Address\n", "{} (Bill to)\n"],
+)
+def test_a_longer_customer_label_is_not_part_of_the_name(word: str, label: str) -> None:
+    text = f"Acme Ltd\nInvoice No: 1\n{label.format(word)}Dock Nine Ltd\n9 Dock Road\n"
+    assert extract_invoice(text, today=TODAY).customer == "Dock Nine Ltd"
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "BILL TO / SHIP TO\n",
+        "Bill To / Ship To: ",
+        "Ship To / Bill To:\n",
+        "Sold To / Bill To\n",
+        "Billed To (Customer)\n",
+        "Bill To Party\n",
+        "Bill To Name: ",
+        "Bill To Address:\n",
+        "Customer and delivery address\n",
+        "Customer Address: 9 Dock Road\nCustomer Name: ",
+        # These were right before.
+        "Bill To: ",
+        "Bill To ",
+        "Customer No: 5\nCustomer: ",
+    ],
+)
+def test_labels_of_the_party_that_pays(label: str) -> None:
+    text = f"Acme Ltd\nInvoice No: 1\n{label}Dock Nine Ltd\n9 Dock Road\n"
+    assert extract_invoice(text, today=TODAY).customer == "Dock Nine Ltd"
+
+
+@pytest.mark.parametrize("label", ["Bill To: ", "Bill To:\n", "Bill To ", "Customer: ", "Buyer:\n"])
+@pytest.mark.parametrize("name", ["Customer Details Ltd", "Name Badge Co", "Address Systems Ltd", "The Page Company"])
+def test_companies_named_like_a_label(label: str, name: str) -> None:
+    text = f"Acme Ltd\nInvoice No: 1\n{label}{name}\n9 Dock Road\n"
+    assert extract_invoice(text, today=TODAY).customer == name
+
+
+@pytest.mark.parametrize("field", ["Invoice Date: 1 December 2026", "Invoice No: 7", "PO #: 88", "Ship To: Depot"])
+def test_a_name_ends_where_a_field_begins(field: str) -> None:
+    for label in ("Bill To: ", "Bill To:\n"):
+        text = f"Acme Ltd\n{label}Harbour Ltd {field}\n"
+        assert extract_invoice(text, today=TODAY).customer == "Harbour Ltd"
+
+
+@pytest.mark.parametrize("name", ["Invoice Date Systems Ltd", "Order Number One Ltd"])
+def test_a_company_that_starts_like_a_field(name: str) -> None:
+    invoice = extract_invoice(f"{name}\nInvoice No: 1\nBill To: {name}\n", today=TODAY)
+    assert (invoice.vendor, invoice.customer) == (name, name)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "Your order 77 dated 5 October 2026",
+        "PO No: 88      Date: 5 October 2026",
+        "PO No:   88   Date:   5 October 2026",
+        "Quotation Q-17 dated 5 October 2026",
+        "Delivery Note DN-5      Date: 5 October 2026",
+        "Contract C-9 dated 5 October 2026",
+        "Original Invoice INV-0 dated 5 October 2026",
+        "Original Invoice Date: 5 October 2026",
+    ],
+)
+def test_the_date_of_another_document_is_not_the_invoice_date(lines: str) -> None:
+    head = f"Acme Ltd\nInvoice No: 1\n{lines}\n"
+    assert extract_invoice(head + "Date: 1 December 2026\n", today=TODAY).invoice_date == date(2026, 12, 1)
+    if "   Date:" in lines:
+        return  # a plain "Date:" beside the number counts when it is the only one
+    invoice = extract_invoice(head, today=TODAY)
+    assert invoice.invoice_date is None
+    assert "invoice date not found" in invoice.warnings
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # The only date there is: a row of the header, not the date of the order.
+        "Invoice No: INV-1\nPO No: 88      Date: 1 December 2026",
+        "Invoice No: INV-1\nYour Order: 88      Date: 1 December 2026\nDue Date: 31 December 2026",
+        "Invoice No: INV-1      PO No: 88      Date: 1 December 2026",
+        "Invoice INV-1 dated 1 December 2026",
+        "PO No: 88      Invoice Date: 1 December 2026",
+        "Mail Order House, 12 High Street      Date: 1 December 2026",
+        "P.O. Box 12      Date: 1 December 2026",
+        "PO No: 88\nDate: 1 December 2026",
+        "Invoice No      PO No      Date\nINV-1      88      1 December 2026",
+    ],
+)
+def test_the_date_of_the_invoice_beside_an_order(line: str) -> None:
+    assert extract_invoice(f"Acme Ltd\n{line}\n", today=TODAY).invoice_date == date(2026, 12, 1)
+
+
+def test_the_date_beside_the_invoice_a_credit_note_corrects() -> None:
+    text = (
+        "CREDIT NOTE\nAcme Ltd\nCredit Note No: CN-3\n"
+        "Against Invoice: NR-1      Date: 5 October 2026\nDate: 1 December 2026\n"
+    )
+    assert extract_invoice(text, today=TODAY).invoice_date == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("Number: CN-3\nOriginal Invoice No: NR-1", "CN-3"),
+        ("Credit Note Ref: CN-3\nOriginal Invoice No: NR-1", "CN-3"),
+        ("Document No: CN-3\nInvoice No: NR-1", "CN-3"),
+        ("Original Invoice No: NR-1", None),
+        ("Against Invoice: NR-1", None),
+        ("Reference to Invoice No: NR-1", None),
+        # These were right before.
+        ("Credit Note No: CN-3\nOriginal Invoice No: NR-1", "CN-3"),
+        ("Invoice No: CN-3", "CN-3"),
+        ("Our Ref: ABC      Invoice No: CN-3", "CN-3"),
+    ],
+)
+def test_the_number_of_a_credit_note_is_its_own(lines: str, expected: str | None) -> None:
+    invoice = extract_invoice(f"CREDIT NOTE\nAcme Ltd\n{lines}\n", today=TODAY)
+    assert invoice.invoice_number == expected
+    assert ("invoice number not found" in invoice.warnings) == (expected is None)
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["FINAL INVOICE", "RETAIL INVOICE", "INVOICE FOR SERVICES", "Invoice for December 2026", "INVOICE SUMMARY"]
+    + ["CUSTOMER COPY", "Page 1 / 2"],
+)
+def test_more_titles_are_not_the_vendor(title: str) -> None:
+    invoice = extract_invoice(f"{title}\nAcme Ltd\nInvoice No: 1\n", today=TODAY)
+    assert (invoice.vendor, invoice.customer) == ("Acme Ltd", None)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    ["Invoice Date      Due Date\n1 December 2026      31 December 2026", "Bill To\nHarbour Ltd", "Customer Details\nHarbour Ltd"],
+)
+def test_a_label_is_not_the_vendor(lines: str) -> None:
+    invoice = extract_invoice(f"INVOICE\n{lines}\n", today=TODAY)
+    assert invoice.vendor is None
+    assert "vendor not found" in invoice.warnings
+
+
+@pytest.mark.parametrize("name", ["Final Invoice Services Ltd", "Invoice for Growth Ltd", "Name Badge Co", "Page One Books"])
+def test_companies_named_like_a_title_are_the_vendor(name: str) -> None:
+    assert extract_invoice(f"{name}\nInvoice No: 1\n", today=TODAY).vendor == name

@@ -62,7 +62,7 @@ and install the file:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Linux/macOS: source .venv/bin/activate
-pip install invoice_extractor-0.5.3-py3-none-any.whl
+pip install invoice_extractor-0.5.4-py3-none-any.whl
 pip install pdfplumber           # only if you want to read PDFs
 ```
 
@@ -217,7 +217,7 @@ which has not been measured and will be lower.
 | --- | --- | --- | --- |
 | Main set, version 0.2.0 (before this round's fixes) | 33 | 485 of 495 (98.0%) | 25 of 33 |
 | Main set, version 0.3.0 (after them) | 33 | 495 of 495 (100.0%) | 33 of 33 |
-| First held-out set, versions 0.3.0 to 0.5.3 | 8 | 116 of 120 (96.7%) | 5 of 8 |
+| First held-out set, versions 0.3.0 to 0.5.4 | 8 | 116 of 120 (96.7%) | 5 of 8 |
 | Second held-out set, first score with the 0.3.0 code | 20 | 297 of 300 (99.0%) | 18 of 20 |
 | Second held-out set after the fixes it led to (not independent) | 20 | 300 of 300 (100.0%) | 20 of 20 |
 

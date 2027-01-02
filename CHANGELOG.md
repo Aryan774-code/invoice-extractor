@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.5.4 - 2027-01-02
+
+Corrections to names, numbers and dates in the header. They were wrong without a
+warning in common layouts. The output of every bundled sample is unchanged.
+
+### Fixed
+
+- **In a PDF, the columns of the header ran together.** With `Bill To:` beside the
+  dates the customer was "Harbour Ltd Invoice Date: 1 December 2026", and with
+  `From:` beside `Bill To:` the vendor was "Acme Ltd Harbour Ltd". The places of the
+  words on the page now tell a column from a space. Labels in a row with their
+  values below are read too. The item table and the totals are read as before.
+- **Part of a label became the customer**: `Customer Name: Dock Nine Ltd` gave
+  "Name: Dock Nine Ltd", `BILL TO / SHIP TO` gave "/ SHIP TO", `Customer Details`
+  gave "Details". Such labels are now understood for every word for a customer.
+- **The date of an order became the invoice date**: `Your order 77 dated 5 October
+  2026`, or `PO No: 88      Date: 5 October 2026`. The same holds for quotations,
+  delivery notes, contracts and original invoices, also on a credit note. A plain
+  `Date:` beside an order number still counts when the page has no other date.
+- **A credit note got the number of the invoice it corrects** when its own stood
+  after `Number:` or `Credit Note Ref:`.
+- **A label or a title became the vendor**: `Invoice Date`, `Bill To`,
+  `FINAL INVOICE`, `INVOICE FOR SERVICES`. Names such as "Final Invoice Services
+  Ltd" are still names.
+
+### Changes to existing output
+
+- `invoice_date`, `invoice_number` and `vendor` can now be `null`, with the warning
+  "... not found", where a wrong value was given before: when the only date belongs
+  to another document, when a credit note names only the invoice it corrects, and
+  when the document begins with a label. With `--strict` the exit code is then
+  non-zero.
+
 ## 0.5.3 - 2027-01-02
 
 The output is unchanged.
