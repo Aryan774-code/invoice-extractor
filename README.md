@@ -22,9 +22,10 @@ model, no network access and no runtime dependency for text files.
 Typing invoice figures into a spreadsheet is slow and error-prone, and many
 invoices follow a handful of predictable layouts. For those, a transparent
 parser is enough, and it has one advantage over a black box: when it is unsure
-or the numbers do not add up, it can say exactly why. Every field it cannot
-find and every arithmetic mismatch is reported as a warning next to the data
-instead of being silently guessed.
+or the numbers do not add up, it can say exactly why. A missing number,
+date, vendor, currency or total and every arithmetic mismatch is reported as a warning
+next to the data instead of being silently guessed. A missing customer or due date is
+just `null`, as many invoices have none.
 
 ## What it extracts
 
@@ -34,8 +35,8 @@ instead of being silently guessed.
 | `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label. On a credit note its own number is tried first |
 | `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Issued`, `Due Date`, `Payment due`, `Due` followed by a date |
 | `vendor` | `From:`, `Vendor:`, `Seller:`, `Supplier:` (same line or below it), otherwise the first name in the header that is not a title, a date or a label |
-| `customer` | `Bill To`, `Sold To`, `Invoice To`, `Customer`, `Client`, `Buyer` (same line or below it); a bare `To:` when there is nothing else |
-| `currency` | A `Currency: XXX` line, else an ISO code next to an amount or a money word, else the most frequent symbol; the totals decide before remarks |
+| `customer` | `Bill To`, `Sold To`, `Invoice To`, `Customer`, `Client`, `Buyer`, `Billing Address` (same line or below it); a bare `To:` when there is nothing else |
+| `currency` | What stands at the total, else a `Currency: XXX` line, else the header of the item table, else the amounts in the rows; remarks come last ([the order](docs/formats.md#currency)) |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals, across pages |
 | `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts |
 | `taxes`, `tax`, `tax_rate_percent` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `Sales Tax`, `Consumption tax`, ...) with label, rate and amount; their sum; the rate if there is one line |
@@ -62,7 +63,7 @@ and install the file:
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Linux/macOS: source .venv/bin/activate
-pip install invoice_extractor-0.5.7-py3-none-any.whl
+pip install invoice_extractor-0.5.8-py3-none-any.whl
 pip install pdfplumber           # only if you want to read PDFs
 ```
 
@@ -217,7 +218,7 @@ which has not been measured and will be lower.
 | --- | --- | --- | --- |
 | Main set, version 0.2.0 (before this round's fixes) | 33 | 485 of 495 (98.0%) | 25 of 33 |
 | Main set, version 0.3.0 (after them) | 33 | 495 of 495 (100.0%) | 33 of 33 |
-| First held-out set, versions 0.3.0 to 0.5.7 | 8 | 116 of 120 (96.7%) | 5 of 8 |
+| First held-out set, versions 0.3.0 to 0.5.8 | 8 | 116 of 120 (96.7%) | 5 of 8 |
 | Second held-out set, first score with the 0.3.0 code | 20 | 297 of 300 (99.0%) | 18 of 20 |
 | Second held-out set after the fixes it led to (not independent) | 20 | 300 of 300 (100.0%) | 20 of 20 |
 

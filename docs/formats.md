@@ -9,20 +9,63 @@ The short version is in the [README](../README.md#what-it-extracts).
 | --- | --- |
 | `document_type` | `credit_note` when the first column of a line is the title `Credit Note` or `Credit Memo`, alone or followed by a number, a date or a word such as `(Original)`. The title with a number counts only above the item table, and neither counts below the title `INVOICE`. So an item `Credit note CN-9`, or a remark such as "Credit note: issued on request", does not turn an invoice into one. In a column further right the title counts as well (`Acme Ltd          CREDIT NOTE`), but `Credit Note No: CN-9` there only without the title `INVOICE` and without the number of an invoice before it. A header without a title that names an invoice and then a credit note is read as an invoice, with a warning |
 | `invoice_number` | `Invoice Number:`, `Invoice No.`, `Invoice #`, `Inv No`, or `Invoice <token>`, or the line below such a label; the token must contain a digit. A number printed in groups (`Invoice No: 2026 0042`, `RE-2026 0042`, `2026 / 42`) is kept with its spaces when nothing else stands in the column. An address in the next column (`Invoice Number      45 Market Road`) is not the number. The number of a pro-forma or original invoice is used only when there is no other. On a credit note, `Credit Note No`, `Credit Note Ref`, `Credit No`, `Memo No` and the like are tried first, then a plain `Number` or `Document No`. A number after `Original`, `Against` or `Reference to` is that of the invoice it corrects and is never used |
-| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. Dates of something else (`Order Date`, `Delivery date`, `Job Date`, ...) do not count: a plain `Date` with another word right before it is left out, except for words such as `Tax`, `Bill` or `Document` and the end of a name (`Harbour Ltd Date: ...`). Nor does a `Date` or `dated` after the number of an order, quotation, delivery note, contract or original invoice, in the same column or the one to the left (`PO No: 88      Date: ...`), unless the line begins with the invoice's own number. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out. A label without other words before it (`Date`, `Invoice Date`, `Due Date`) comes before a longer one such as `Statement Date` or `Receipt Date`. The dates of other papers and payments (`PO Issue Date`, `Permit issued`, `Last Invoice Date`, `Previous balance due`, `Deposit due`) are never used |
-| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:`, `Billed by:`, `Bill From:`, `Invoice from:` or `Service provider:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)`, `FINAL INVOICE` or `INVOICE / BILL OF SUPPLY`, a copy mark or stamp (`ORIGINAL FOR RECIPIENT`, `DUPLICATE`, `PAID`), or a date of the document (`Date of issue: ...`, `Due 15 January 2027`). A greeting, a legal note or a religious heading is skipped too (`Thank you for your order!`, `Subject to Pune Jurisdiction`, `\|\| Shree Ganesh \|\|`), unless an address, the customer or the rest of the sentence follows. A slogan (`Quality you can trust`), or an invocation that could be the name of a shop (`Jai Shree Ram`), gives no vendor. `Thank You Gifts` and `Shree Ganesh Traders` are names. A name beside the title counts too. If that line is another field or a label (`Bill To`, `Contract Ref: C-12`, `Payment terms 30 days`), the name below a `From`, `Vendor`, `Seller` or `Supplier` without a colon is used, and without one there is no vendor. `Sold by` counts only then, and only for a name with a legal form (`Ltd`, `Inc`), as it is often a salesperson. The name below `Remit To` or `Pay To` is not used: it can be a bank |
-| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date; then a `To` alone in its column |
-| `currency` | A `Currency: XXX` line, else the most frequent ISO code next to an amount, after a money word (`Amount (CAD)`, `all amounts in CAD`) or between a money word and its amount (`Total NOK 51 000,63`; the label may have up to three words when it begins the line, as in `Amount to pay NOK 51 000,63`), else the most frequent symbol. A code may stand before a symbol (`CAD $50.00`, `Total CAD: $50.00`), and `CDN` beside a `$` is CAD. `Total AU$50.00` also tells what a bare `$` in the rows means, unless another total has a bare `$`. When the amounts have a symbol that the code cannot stand for, the one in the totals counts, then the more frequent one, so "a fee of USD 15" on an invoice in pounds changes nothing. The totals decide before the rest of the invoice, and that before remarks: what follows the last total, and sentences above the items. `All amounts in CAD` also comes before a code in a remark, and an amount marked as a conversion (`approx. USD 735.00`) does not count. There is no currency when two totals with different codes weigh the same, or when the totals have a bare `$` and only a remark about another amount names a currency (`Late fee CAD 20`). Symbols are `$`, `€`, `£`, `₹`, `Rs.`, `¥`, `₩`, `₫`, `C$` and others. A code inside ordinary text (`CAD drafting`, `Contact: RON SMITH`) is ignored |
+| `invoice_date`, `due_date` | Labels such as `Invoice Date`, `Date`, `Dated`, `Issued`, `Date of issue`, `Due Date`, `Payment due`, `Due` followed by a date. After a due label there may be `by`, `before`, `on`, `on or before` or `no later than` (`Payment due by 20 December 2026`, `Pay before 20 December 2026`). Dates of something else (`Order Date`, `Delivery date`, `Job Date`, ...) do not count: a plain `Date` with another word right before it is left out, except for words such as `Tax`, `Bill` or `Document` and the end of a name (`Harbour Ltd Date: ...`). Nor does a `Date` or `dated` after the number of an order, quotation, delivery note, contract or original invoice, in the same column or the one to the left (`PO No: 88      Date: ...`), unless the line begins with the invoice's own number. On a credit note, `Credit Note Date` and `Date` come before `Invoice Date`, and a date after `Original`, `Against`, `Ref` or the number of an invoice is left out. A label without other words before it (`Date`, `Invoice Date`, `Due Date`) comes before a longer one such as `Statement Date` or `Receipt Date`. The dates of other papers and payments (`PO Issue Date`, `Permit issued`, `Last Invoice Date`, `Previous balance due`, `Deposit due`, `Delivery is due by`, `Reminder due on`, `Discount due by`) are never used, nor is the last day of a discount (`Pay before 10 December 2026 and save 2%`) |
+| `vendor` | The name at a `From:`, `Vendor:`, `Seller:`, `Supplier:`, `Issued by:`, `Billed by:`, `Bill From:`, `Invoice from:` or `Service provider:` label (see [Parties](#parties)), otherwise the first line of the document that is not a title such as `INVOICE INV-7`, `TAX INVOICE (ORIGINAL)`, `FINAL INVOICE` or `INVOICE / BILL OF SUPPLY`, a copy mark or stamp (`ORIGINAL FOR RECIPIENT`, `DUPLICATE`, `PAID`), or a date of the document (`Date of issue: ...`, `Due 15 January 2027`). A greeting, a legal note or a religious heading is skipped too (`Thank you for your order!`, `Subject to Pune Jurisdiction`, `\|\| Shree Ganesh \|\|`), unless an address, the customer or the rest of the sentence follows. A slogan (`Quality you can trust`), or an invocation that could be the name of a shop (`Jai Shree Ram`), gives no vendor. `Thank You Gifts` and `Shree Ganesh Traders` are names. A name beside the title counts too; if the title has the number (`INVOICE No. 10      Brook Farm Shop`), only with an address below the name. A line of an address is never the vendor: a house number and a street, `Unit 4, Dock Road`, `Suite 200`, or a line with a postcode (`Whitby YO21 3PU`). `Park Road Dental` and `Unit 4 Studios` are names. Below a greeting a road without a number (`Dock Road, Whitby`) is not used either. If that line is another field or a label (`Bill To`, `Contract Ref: C-12`, `Payment terms 30 days`), the name below a `From`, `Vendor`, `Seller` or `Supplier` without a colon is used, and without one there is no vendor. `Sold by` counts only then, and only for a name with a legal form (`Ltd`, `Inc`), as it is often a salesperson. The name below `Remit To` or `Pay To` is not used: it can be a bank |
+| `customer` | `Bill To`, `Billed To`, `Invoice To`, `Sold To`, `Customer`, `Client`, `Buyer` (see [Parties](#parties)). A bare `To: Example Corp` is used only when none of those is present, and only if what follows starts with a capital letter and is not a date; then a `To` alone in its column. A `Billing Address` or `Invoice Address` above the items comes last, and not if the vendor stands in it |
+| `currency` | What stands at the totals, then what the invoice states, then the header of the item table, then the amounts in the rows (see [Currency](#currency)) |
 | `line_items` | Rows after a header line containing e.g. `Description` and `Amount`, up to the totals |
-| `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts; dates, percentages and times (`within 14 days`) do not, nor does a bare number inside a sentence |
+| `subtotal`, `discount`, `shipping`, `total` | Lines starting with the matching label; the right-most amount on the line counts, but not one that repeats it in another currency (`CAD 100.00 (approx. USD 73.00)`, `£100.00 (€115.00)`), nor a part of the total named after it (`$300.00 (includes GST $27.27)`, `£300.00, of which VAT £50.00`); dates, percentages and times (`within 14 days`) do not, nor does a bare number inside a sentence |
 | `taxes` | Every tax line (`VAT`, `GST`, `CGST`, `SGST`, `IGST`, `HST`, `PST`, `Sales Tax`, `State tax`, `Consumption tax`, ...) with its label, rate and, if stated, taxable amount. `GST/HST` is one label. A registration number (`VAT No: ...`, `GST # ...`, `Tax Identification Number: ...`) is not a tax line |
 | `tax`, `tax_rate_percent` | The total tax, and the rate if there is exactly one tax line (otherwise `null`) |
-| `tax_inclusive` | `true` when a tax line says the tax is already in the total: `VAT included (20%)`, `Includes GST`, `of which VAT` |
+| `tax_inclusive` | `true` when a tax line says the tax is already in the total: `VAT included (20%)`, `Includes GST`, `of which VAT`. The line of the total can say so too (`Total $300.00 (includes GST $27.27)`); that tax is used when there is no tax line and the sums agree |
 | `rounding` | A `Round off`, `Rounding` or `Rounded off` line, with its sign. The sign may be on the number (`-0.40`), in brackets (`Round off (-) 0.40`) or a word (`Less: Round off 0.40`) |
 
 `total` is the invoice total: a `Grand total` or `Total` line wins over
 `Total due`, `Amount due` (also `Amount payable`, `Amount to pay`, `Amount to
 be paid`) and `Balance due`, in that order.
+
+### Currency
+
+The evidence is asked in this order, and the first answer counts:
+
+1. **The totals**: a code (`Total CAD: $50.00`, `Total NOK 51 000,63`, `$50.00 (CAD)`), a
+   dollar sign with its country (`AU$50.00`, `C$50.00`, `CAN$50.00`) or a symbol. These are the lines of
+   the subtotal and of every label that `total` is read from, such as `Net payable`. `CDN`
+   beside a `$` is CAD.
+2. **What the invoice states**: a line `Currency: XXX`, `Invoice currency: XXX` or
+   `Currency code: XXX`, then a sentence such as `All amounts in XXX`. The currency can
+   be a code, a sign (`CDN$`, `A$`) or a name: US, Canadian, Australian, New Zealand,
+   Singapore and Hong Kong dollars, euros, pounds sterling, Swiss francs and Indian
+   rupees. `Prices in EUR on request` is no such sentence. The currency of
+   something else (`Account currency: EUR`, `Foreign currency: USD`) does not count, nor does
+   a `Currency:` line below the totals that contradicts their symbol.
+3. **The header of the item table**: `Amount AUD`, `AUD Amount`, `Price (EUR)`.
+4. **The amounts in the rows.** An amount inside a description (`Adobe licence USD 120.00
+   95.00`) is not one of them.
+5. Other amounts above the last total, such as a tax line, and a code alone in a column.
+6. **Remarks**: what follows the last total, and sentences above the items. They count only
+   when they repeat the amount of the total (`Please pay CAD 50.00`).
+
+A `$`, `¥` or `Rs` at the totals is half an answer, as several currencies use it: the next
+steps can say that it is CAD, CNY or PKR. So rows in `A$` make a total of `$110.00`
+Australian. Without such evidence `$` is USD, `¥` JPY and `Rs` INR. `£` or `€` at the
+totals is a full answer.
+
+Never counted are amounts marked as converted or accepted (`approx. USD 735.00`, `USD 27.23
+accepted`, `payment accepted in EUR`), an amount in brackets that repeats the total in
+another currency (`£100.00 (USD 127.00)`), and a code inside ordinary text (`CAD drafting`,
+`2 CAD drawings`, `Contact: RON SMITH`).
+
+The result is `null`, with the warning "currency not found", when the page leaves it open:
+
+- two totals in different currencies, and nothing else tells which one is the invoice's;
+- the invoice states one currency and all its rows are in another;
+- the header of the table names two currencies;
+- a total with a bare `$`, and only one row in `A$` among rows without a currency. When other
+  rows have a bare `$` too, that row is an exception and the result is USD;
+- a total with a bare `$`, and only a fee (`Late fee CAD 20`) or a bank account (`Account
+  currency: CAD`) names other dollars;
+- `$50.00 (USD 36.50)`: these are not US dollars, and nothing says which ones.
 
 ### Parties
 
@@ -191,11 +234,17 @@ file or folder ──> reader.py ──> text ──> extract.py ──> Invoice
   [reference.md](reference.md#speed) for measured figures.
 - An unknown column name ("Weeks", "Rate/week") is ignored with a warning, and
   the quantity and unit price of those rows are then not read.
+- `Total 300.00, VAT 50.00`, without brackets, a rate or a word such as "includes", does not
+  say whether the tax is in the total. The last amount is read, with a warning if the sums
+  do not agree.
 - A discount line must start with "Discount" or "Total discount"; "Less:
   courtesy discount" is not read. A tax line in brackets is not read either.
 - Per-line taxes are not compared with the tax lines of the totals block.
 - A bare `$` is reported as USD, `Rs` as INR and `¥` as JPY, also on a Canadian invoice
   that never says `CAD`.
+- A company whose name is written like an address ("12 High Street", "Unit 4, The Yard") is
+  not found as the vendor; there is a warning.
+- A missing customer or due date gives no warning.
 - Greetings, notes, religious headings and slogans above the vendor are known by their
   usual English and Indian wording. Another one can still be taken for the vendor.
 - In JSON, amounts are emitted as numbers (floats), which are exact up to 15

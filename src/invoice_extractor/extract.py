@@ -177,12 +177,17 @@ _OTHER_PAPER = re.compile(
 #: Before "due": not the payment of this invoice. "Next service due", "Previous balance due", "Deposit due".
 _OTHER_DUE = re.compile(
     r"\b(?:returns?|service|deposit|renewal|delivery|instal?lment|discount|inspection|report|filing|maintenance|goods"
-    r"|shipment|review|retainer)\s+$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\bdiscount\b.*$",
+    r"|shipment|review|retainer|reminder)\s+(?:(?:is|are|was|will\s+be)\s+)?$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\b(?:early|not)\s+$|(?:\b(?:discount|save)|%\s*off)\b.*$",
     re.IGNORECASE,
 )
 _DUE_DATE = re.compile(
-    r"\b(?:due date|payment due(?: date)?|pay(?:able)? by|due(?: by| on)?)\s*[:\-]?\s*",
+    r"\b(?:(?:due date|(?:payment )?due(?: date)?)(?: is)?(?: (?:by|before|on or before|on|(?:no|not) later than))?"
+    r"|pay(?:able|ment)? (?:by|before|on or before|(?:no|not) later than)|pay(?:able)? on)\s*[:\-]?\s*",
     re.IGNORECASE,
+)
+#: After the date: "Pay by 10 December 2026 and save 2%". Then it is the last day of the discount.
+_FOR_DISCOUNT = re.compile(
+    r"^(?:[^.,;\n]|[.,](?=\s?\d))*?\b(?:and|to|for)\b[^.;\n]*?(?:\b(?:discount|sav(?:e|ings?)|rebate)\b|%\s*off\b)", re.IGNORECASE
 )
 _DATE_DUE = re.compile(r"(?:date due|date)\s*:?\s*", re.IGNORECASE)
 
@@ -214,8 +219,33 @@ _CUSTOMER = re.compile(
     rf"{_ALSO}*{_ASPECT}?{_ALSO}*)(?:\s*:)?\s*(.*)$",
     re.IGNORECASE,
 )
+#: "Billing Address:" is the customer's, if no other label names one and it is not that of the vendor.
+_BILLING_ADDRESS = re.compile(
+    r"^\s*(?:billing|invoic(?:e|ing))(?:\s*(?:[/&]|and\b)\s*(?:shipping|delivery))?\s+address"
+    rf"{_ALSO}*\s*(?::|$)\s*(.*)$",
+    re.IGNORECASE,
+)
 #: "14 Harbour Lane" after "Customer Address:". "3M Company" is a name.
 _STREET = re.compile(r"\d+(?:[-/]\d+)?[A-Ea-e]?[\s,]")
+_STREET_TYPE = (
+    r"(?:street|st|road|rd|lane|ln|avenue|ave|boulevard|blvd|drive|dr|highway|hwy|parkway|pkwy|close|crescent|terrace"
+    r"|square|sq|way|place|pl|court|ct|row|quay|wharf|gardens|mews)\b\.?"
+)
+#: A line of an address, never the name of a company: "12 High Street", "Unit 4, Dock Road", "Suite 200",
+#: "Whitby YO21 3PU", "Austin, TX 78701". "Park Road Dental", "Unit 4 Studios" and "221B Design" are names.
+_ADDRESS = re.compile(
+    rf"^(?:\d+(?:[-/]\d+)?[a-z]?,?\s+(?:[^\W\d][\w.'\u2019-]*\s+){{1,4}}{_STREET_TYPE}(?:\s*$|\s*,|\s+(?:unit|suite|ste|apt|floor)\b)"
+    r"|(?:unit|suite|ste|flat|apt|apartment|p\.?\s?o\.?\s*box)\.?\s*#?\d+[a-z]?\s*(?:$|,)"
+    rf"|(?:unit|suite|ste|flat|apt|apartment)\.?\s*#?\d+[a-z]?\s.*\b{_STREET_TYPE}\s*(?:$|,)"
+    r"|(?:\d+(?:st|nd|rd|th)|ground|first|second|third|top)\s+floor\s*(?:$|,)|(?:shop|office|floor|level|building)\s+\d+[a-z]?\s*,"
+    r"|.*\b(?-i:[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}|[A-Z]{2}\s+\d{5}(?:-\d{4})?|[A-Z]\d[A-Z]\s\d[A-Z]\d)$"
+    r"|(?-i:(?:[A-Z]{1,2}-)?\d{5}\s+[A-Z][^\d]*)$)",
+    re.IGNORECASE,
+)
+#: The same without a number. Such a line can be a name ("Abbey Road"), so it is none only below a greeting.
+_ROAD = re.compile(
+    r"^(?:[^\W\d][\w.'\u2019-]*,?\s+){1,5}(?:street|road|rd|lane|avenue|ave|boulevard|blvd|highway|quay)\b\.?\s*(?:$|,)", re.IGNORECASE
+)
 _ADDRESS_LABEL = re.compile(r"^[^:]*\baddress\b\s*(?::|$)", re.IGNORECASE)
 #: "Customer and supplier agree", "Customer is responsible for ...": a sentence, not a label.
 _PROSE = re.compile(r"^(?:and|or|is|are|has|have|will|must|shall|may|agrees?|of|satisfaction)\b")
@@ -553,6 +583,8 @@ def _labels(
             continue
         if _is_of_something_else(own, match[0].lower(), label):
             continue
+        if label is _DUE_DATE and _FOR_DISCOUNT.match(line[match.end() :]):
+            continue
         if (
             label is _PLAIN_DATE
             and not match[0].lower().startswith("dated")
@@ -717,6 +749,11 @@ def _cell_below(cells: list[tuple[int, str]], column: int, row: list[tuple[int, 
     return row[0][1] if column == 0 and (len(cells) == 1 or row[0][0] < cells[1][0] - 2) else ""
 
 
+def _is_address(text: str) -> bool:
+    """Whether ``text`` is a line of an address. With a legal form it can also begin with the name."""
+    return _ADDRESS.match(text) is not None and re.search(rf"\b{_LEGAL}", text, re.IGNORECASE) is None
+
+
 def _party_at(lines: list[str], index: int, column: int, value: str) -> str | None:
     """Return the name that belongs to the party label in ``column`` of line ``index``.
 
@@ -786,7 +823,7 @@ def _find_party(lines: list[str], label: re.Pattern[str]) -> str | None:
             for column, (_, cell) in enumerate(cells):
                 match = label.match(cell) if first == (column == 0) else None
                 # "Customer" without a colon further right is a column of a table.
-                if match is None or not (first or ":" in cell or _PARTY_LABEL.match(cell)):
+                if match is None or not (first or ":" in cell or _PARTY_LABEL.match(cell) or label is _BILLING_ADDRESS):
                     continue
                 if _PROSE.match(match[1]):
                     continue
@@ -795,7 +832,7 @@ def _find_party(lines: list[str], label: re.Pattern[str]) -> str | None:
                 if own and match[1] and not cell[: match.start(1)].rstrip().endswith(":") and _is_other_label(match[1]):
                     continue
                 name = _party_at(lines, index, column, match[1].strip())
-                if name and _ADDRESS_LABEL.match(cell) and _STREET.match(name):
+                if name and _ADDRESS_LABEL.match(cell) and (_STREET.match(name) or _is_address(name)):
                     continue
                 # "To: be collected" is a note.
                 if name and (label is not _PLAIN_TO or name[0].isupper()):
@@ -873,6 +910,8 @@ def _beside_title(cells: list[tuple[int, str]]) -> str | None:
         text = _without_field(cell)
         if not _is_name(text) or ":" in text or _STREET.match(text) or _STAMP.match(text) or _is_code(text):
             continue
+        if _is_address(text):
+            continue
         if _is_note(text) or _is_slogan(text):
             continue
         # "Thank you for your business" is no name.
@@ -886,9 +925,10 @@ def _find_vendor(lines: list[str], number: str | None = None) -> str | None:
 
     ``number`` is the number of the document. It can stand alone below its label.
     """
-    if name := _find_party(lines, _VENDOR):
-        return name
-    if name := _first_name(lines, number) or _find_party_alone(lines, _VENDOR_ALONE):
+    name = _find_party(lines, _VENDOR)
+    if name is None or _is_address(name):
+        name = _first_name(lines, number) or _find_party_alone(lines, _VENDOR_ALONE)
+    if name and not _is_address(name):
         return name
     name = _find_party(lines[: lines_above_table(lines)], _SOLD_BY)
     return name if name and _ENDS_LEGAL.search(name) else None
@@ -897,7 +937,7 @@ def _find_vendor(lines: list[str], number: str | None = None) -> str | None:
 def _first_name(lines: list[str], number: str | None) -> str | None:
     noted = False  #: a greeting or a note stood above the name
     address = None  #: where an address beside the title begins; the lines below it go on with it
-    for line in filter(None, lines):
+    for index, line in _filled(lines):
         cells = _cells(line)
         if address is not None and cells and cells[0][0] >= address - 2:
             continue
@@ -915,21 +955,36 @@ def _first_name(lines: list[str], number: str | None) -> str | None:
             if not any(ch.isdigit() for ch in candidate) and not _FIELD.match(candidate):
                 if name := _beside_title(cells):
                     return name
+            elif (name := _beside_title(cells)) and (start := _address_below(lines, index, cells, name)) is not None:
+                # "INVOICE No. 10      Brook Farm Shop" above "12 High Street"
+                if name != _find_customer(lines):
+                    return name
+                address = start if address is None else address
             if address is None:
-                address = next((start for start, cell in cells[1:] if _STREET.match(cell)), None)
+                address = next((start for start, cell in cells[1:] if _STREET.match(cell) or _is_address(cell)), None)
             continue
         label = _CUSTOMER.match(candidate)
         if ":" in candidate or not any(ch.isalpha() for ch in candidate) or not _is_name(candidate):
             return None
-        if _is_slogan(candidate) or (noted and not _can_follow_note(candidate, lines)):
+        if _is_address(candidate) or _is_slogan(candidate) or (noted and not _can_follow_note(candidate, lines)):
             return None
         return None if label and not label[1] else candidate
     return None
 
 
+def _address_below(lines: list[str], index: int, cells: list[tuple[int, str]], name: str) -> int | None:
+    """Return the position of ``name``, a cell of line ``index``, if an address stands in the two lines below it."""
+    start = next(start for start, cell in cells if _without_field(cell) == name)
+    below = [_cells(line) for line in lines[index + 1 : index + 5] if line][:2]
+    texts = [cell for row in below for position, cell in row if abs(position - start) <= 2]
+    return start if any(_STREET.match(text) or _is_address(text) for text in texts) else None
+
+
 def _can_follow_note(text: str, lines: list[str]) -> bool:
     """Whether ``text`` below a greeting can be the vendor: no address, rest of the sentence or the customer."""
-    return not _STREET.match(text) and not text[0].islower() and text != _find_customer(lines)
+    if _STREET.match(text) or _ROAD.match(text) or _is_address(text):
+        return False
+    return not text[0].islower() and text != _find_customer(lines)
 
 
 def _is_own_date(text: str) -> bool:
@@ -940,8 +995,28 @@ def _is_own_date(text: str) -> bool:
     return False
 
 
-def _find_customer(lines: list[str]) -> str | None:
-    return _find_party(lines, _CUSTOMER) or _find_party(lines, _PLAIN_TO) or _find_party_alone(lines, _CUSTOMER_ALONE)
+def _find_customer(lines: list[str], vendor: str | None = None) -> str | None:
+    """Return the customer. A "Billing Address" counts last, and only if ``vendor`` does not stand in it."""
+    name = _find_party(lines, _CUSTOMER) or _find_party(lines, _PLAIN_TO) or _find_party_alone(lines, _CUSTOMER_ALONE)
+    if name:
+        return name
+    header = lines[: lines_above_table(lines)]
+    name = _find_party(header, _BILLING_ADDRESS)
+    if name is None or name[0].islower() or _is_code(name) or (vendor and _in_billing_address(header, vendor)):
+        return None
+    return name
+
+
+def _in_billing_address(header: list[str], vendor: str) -> bool:
+    """Whether ``vendor`` stands in the block of a "Billing Address": then it is where the vendor gets its post."""
+    for index, line in _filled(header):
+        cells = _cells(line)
+        for column, (_, cell) in enumerate(cells):
+            if _BILLING_ADDRESS.match(cell):
+                rows = [row for below in header[index + 1 : index + 1 + _BLOCK_LINES] if (row := _cells(below))]
+                block = [cell, *(_cell_below(cells, column, row) for row in rows[:3])]
+                return any(vendor.lower() in text.lower() for text in block)
+    return False
 
 
 def _is_credit_note(lines: list[str]) -> bool | None:
@@ -1040,7 +1115,7 @@ def extract_invoice(
         invoice.document_type = "credit_note"
     invoice.invoice_number = _find_invoice_number(lines, credit_note)
     invoice.vendor = _find_vendor(lines, invoice.invoice_number)
-    invoice.customer = _find_customer(lines)
+    invoice.customer = _find_customer(lines, invoice.vendor)
     invoice.currency = detect_currency(re.sub(r" {3,}", "  ", text))
 
     invoice_date = (_CREDIT_DATE, _PLAIN_DATE, _INVOICE_DATE) if credit_note else (_INVOICE_DATE, _PLAIN_DATE)
