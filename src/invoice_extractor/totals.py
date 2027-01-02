@@ -28,8 +28,8 @@ _TAX_NAME = (
 #: What follows "Tax"/"VAT" on lines that do not state a tax amount: registration
 #: numbers ("VAT: GB 123 4567 89"), "Tax Invoice", and services such as "Tax advice".
 _NOT_A_TAX = (
-    r"(?!\s*(?:id|no\.?|number|num|reg\w*|#|ref\w*|code|invoice|point|date|period|year|certificate"
-    r"|advi[cs]\w*|returns?|filing|consult\w*|preparation|planning)\b)"
+    r"(?!\s*#)(?!\s*(?:id|no\.?|number|num|identif\w+|reg\w*|ref\w*|code|invoice|point|date|period|year|certificate"
+    r"|office|payer\w*|authority|advi[cs]\w*|returns?|filing|consult\w*|preparation|planning)\b)"
     r"(?!\s*:?\s*(?-i:(?!Rs)[A-Z]{2})\s?\d)"
     # "VAT: CHE-000.000.000": three letters that are not a currency, then digits.
     rf"(?!\s*:?\s*(?-i:(?!{'|'.join(CURRENCY_CODES)}|TRY|PHP)[A-Z]{{3}})[\s-]?\d)"
@@ -93,6 +93,15 @@ _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 _MONEY = re.compile(rf"(?<![A-Za-z0-9.,#/]){MONEY_PATTERN}(?![A-Za-z0-9])", re.IGNORECASE)
 _HAS_CENTS = re.compile(r"[.,]\d{2}(?!\d)")
 _TAX_BASE = re.compile(rf"\b(?:on|of)\s+(?P<base>{MONEY_PATTERN})(?=\s)", re.IGNORECASE)
+#: "within 14 days", "3-5 working days": a time, not an amount.
+_DURATION = re.compile(
+    r"(?<![\d.,])\d{1,3}(?:\s?[-\u2013]\s?\d{1,3})?[ -]?(?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b",
+    re.IGNORECASE,
+)
+#: A sentence that begins like a totals line: "Total amount is payable ...", "Shipping times may vary ...".
+_SENTENCE = re.compile(r"\s(?:is|are|may|will|must|should|shall|can|if|within)\s")
+#: After a colon, a wide gap or "is", a bare number in such a line is an amount all the same.
+_AMOUNT_NEXT = re.compile(r"(?:\s{2}|[\t:]\s*|\b(?:is|are|be)\s)$")
 _DETACHED_MINUS = re.compile(r"(?<=\s\s)-\s(?=\S*\d)")
 
 
@@ -108,15 +117,21 @@ def flatten_pipes(line: str) -> str:
 
 
 def _last_amount(line: str, style: NumberStyle) -> str | None:
-    """Return the right-most amount on a totals line, ignoring percentages and dates.
+    """Return the right-most amount on a totals line, ignoring percentages, dates and durations.
 
-    A number with cents wins over a later bare one: "115.00 EUR (3 items)".
+    A number with cents wins over a later bare one: "115.00 EUR (3 items)". A bare
+    one inside a sentence is no amount, unless it stands apart from the words.
     """
-    line = strip_dates(_PERCENT.sub(" ", line))
+    sentence = _SENTENCE.search(line)
+    line = strip_dates(_DURATION.sub(" ", _PERCENT.sub(" ", line)))
     line = _DETACHED_MINUS.sub("-", line)
     if not style.mark_groups:
         line = mark_plain_groups(line)
-    tokens = [match.group(0) for match in _MONEY.finditer(line)]
+    tokens = [
+        match.group(0)
+        for match in _MONEY.finditer(line)
+        if not sentence or not match[0].isdigit() or _AMOUNT_NEXT.search(line[: match.start()])
+    ]
     with_cents = [token for token in tokens if _HAS_CENTS.search(token)]
     if not tokens:
         return None
