@@ -18,11 +18,13 @@ from invoice_extractor.amounts import (
     GROUP_MARK,
     MONEY_PATTERN,
     PAGE_MARK,
+    SYMBOL_CLASS,
     NumberStyle,
     ambiguity,
     mark_plain_groups,
     parse_amount,
 )
+from invoice_extractor.dates import strip_dates
 from invoice_extractor.models import LineItem
 from invoice_extractor.totals import flatten_pipes, is_totals_line
 from invoice_extractor.validate import row_adds_up
@@ -43,6 +45,7 @@ _PAGE_GAP = 12
 #: Column roles and the header texts that name them; the first match wins.
 _TAX_WORD = r"(?:sales tax|tax|vat|[csi]?gst)"
 _COLUMNS = (
+    ("code", rf"{_TAX_WORD}\s*code"),
     ("tax_rate", rf"{_TAX_WORD}\s*(?:%|rate)|%\s*{_TAX_WORD}"),
     ("discount_rate", r"disc(?:ount)?\.?\s*(?:%|rate)|%\s*disc(?:ount)?\.?"),
     ("unit", r"(?:unit|item|list)\s*(?:price|cost|rate)|price\s*(?:per unit|/\s*unit|each)|rate|price"),
@@ -72,6 +75,20 @@ _STANDARD = {"desc", "qty", "unit", "amount"}
 
 _QTY = rf"-?{DIGITS_PATTERN}(?:\s?(?:x|hrs?|hours?|pcs?|units?|days?))?"
 _PERCENT = rf"{DIGITS_PATTERN}\s?%"
+#: What stands in a tax column in place of a rate: a code ("T1", "S", "GST") or a word ("Exempt", "No VAT").
+_TAX_CODE = (
+    r"(?:(?-i:[A-Z]{1,2}\d{0,2}|[A-Z]{3})|\*|n/a|o/s|std\.?|standard(?:\s+rated?)?|reduced(?:\s+rated?)?|zero(?:[\s-]rated?)?"
+    r"|exempt|nil|none|yes|no|incl\.?|included|(?:no|non)[\s-]?(?:vat|tax|gst)|(?:non[\s-]?)?taxable"
+    r"|(?:outside|out\s+of)\s+(?:the\s+)?scope)"
+)
+#: The unit behind a quantity ("10 kg") or a price ("2.00/kg", "50.00 per week").
+_MEASURE = (
+    r"(?:kgs?|g|lbs?|oz|mt|t|ton(?:ne)?s?|qtl|m[23]?|cm|mm|km|ft|yds?|sq\.?\s?(?:m|ft)|sqm|met(?:er|re)s?|l|ltrs?|lit(?:er|re)s?"
+    r"|ml|gal|bags?|box(?:es)?|packs?|pkt?s?|pairs?|sets?|rolls?|sheets?|nos?|pcs?|pieces?|ea|each|wks?|weeks?|months?|mths?"
+    r"|days?|hrs?|hours?|mins?|years?|yrs?|units?|doz(?:en)?|cases?|cartons?|ctns?|bottles?|nights?|trips?|visits?|users?"
+    r"|licen[cs]es?|pages?|words?)\b\.?"
+)
+_PER_MEASURE = rf"\s?(?:(?:/|per\b|p/)\s?{_MEASURE}|each\b|ea\b\.?)"
 #: How a value of each column looks inside a row whose columns are not marked.
 _VALUE = {
     "desc": r".+?",
@@ -88,6 +105,7 @@ _VALUE = {
     "date": r"\d\S*",
     "position": r"\d+[.)]?",
     "measure": r"[A-Za-z]+\.?",
+    "code": rf"(?:{_TAX_CODE}|\d{{1,2}})",
 }
 #: In a cell of its own a value is delimited, so text columns may hold anything.
 _CELL_VALUE = {
@@ -100,9 +118,18 @@ _CELL_VALUE = {
     "date": r".*",
     "position": r".*",
     "measure": r".*",
+    "code": r".*",
 }
 _VALUE_PATTERN = {role: re.compile(pattern, re.IGNORECASE) for role, pattern in _VALUE.items()}
 _CELL_PATTERN = {role: re.compile(pattern, re.IGNORECASE) for role, pattern in _CELL_VALUE.items()}
+_TAX_CODE_CELL = re.compile(_TAX_CODE, re.IGNORECASE)
+_PRICE_PER_MEASURE = re.compile(rf"(?P<price>{MONEY_PATTERN}){_PER_MEASURE}", re.IGNORECASE)
+#: Values with a unit or a code, tried last. A row read with them must add up.
+_LOOSE_VALUE = {
+    **_VALUE,
+    "qty": rf"-?{DIGITS_PATTERN}(?:\s?(?:x|{_MEASURE}))?",
+    "unit": rf"{MONEY_PATTERN}(?:{_PER_MEASURE})?",
+}
 _BLANK_CELL = {"", "-", "\u2013", "\u2014", "n/a", "N/A"}
 
 _FULL_ROW = ("desc", "qty", "unit", "amount")
@@ -111,6 +138,14 @@ _AMOUNT_ONLY = re.compile(rf"^(?P<desc>.+?)(?P<gap>\s+)(?P<amount>{MONEY_PATTERN
 _BARE_INTEGER = re.compile(r"\d+")
 _ENDS_WITH_CENTS = re.compile(r"[.,]\d{2}\D{0,5}$")
 _LEFTOVER_VALUES = re.compile(r"(?:%|\d[.,]\d{2}|(?:^|\s)\d+\s+\d+)$")
+#: Numbers that stand apart near the end of a description, with at most a unit or a code after each:
+#: "Cement 20 bag 350", "Flour 10 2.00 each". In "Stud 2 x 4" and "Rooms 5 to 10" they belong together.
+_APART = rf"-?(?:[A-Z]{{0,3}}{SYMBOL_CLASS})?{DIGITS_PATTERN}"
+_LOST_VALUES = re.compile(
+    rf"(?:^|\s){_APART}\s+(?:(?!(?:x|to|by|and|or|of)\s)[^\W\d]+\.?\s+)?{_APART}(?:{_PER_MEASURE}|/\d+|\s+\D\S*)?$"
+    rf"|(?:^|\s){SYMBOL_CLASS}{DIGITS_PATTERN}(?:{_PER_MEASURE}|\s+{_TAX_CODE})$",
+    re.IGNORECASE,
+)
 _JOINABLE = re.compile(r"(?<![\d.,])(?P<head>\d{1,3}) (?=\d{3}(?!\d))")
 #: ``2.000`` or ``12.500``: a point that may group thousands.
 _POINT_GROUP = re.compile(r"(?<![\d.,])[1-9]\d{0,2}\.\d{3}(?![\d.,])")
@@ -121,8 +156,8 @@ _MAX_JOINS = 6
 _READING_BUDGET = 300_000
 
 
-def _row_regex(roles: tuple[str, ...]) -> re.Pattern[str]:
-    groups = (f"(?P<c{index}>{_VALUE[role]})" for index, role in enumerate(roles))
+def _row_regex(roles: tuple[str, ...], values: dict[str, str] = _VALUE) -> re.Pattern[str]:
+    groups = (f"(?P<c{index}>{values[role]})" for index, role in enumerate(roles))
     return re.compile(r"^" + r"\s+".join(groups) + r"$", re.IGNORECASE)
 
 
@@ -260,6 +295,17 @@ class _TableReader:
             orders.insert(0, layout.roles)
         for roles in dict.fromkeys(orders):
             self._patterns.append((roles, _row_regex(roles)))
+        #: The same orders with units and codes. In "Description  VAT  Amount" the code may belong to the description.
+        self._loose: list[tuple[tuple[str, ...], re.Pattern[str]]] = []
+        for roles, _ in self._patterns:
+            after_number = all(
+                left in ("qty", "unit", "discount", "discount_rate", "amount", "tax", "tax_rate")
+                for left, role in zip(roles, roles[1:], strict=False)
+                if role in ("tax", "tax_rate")
+            )
+            code = {role: rf"(?:{_VALUE[role]}|{_TAX_CODE})" for role in ("tax", "tax_rate") if after_number}
+            self._loose.append((roles, _row_regex(roles, {**_LOOSE_VALUE, **code})))
+        self._fits_header = False  #: the row has as many cells as the header
         without_desc = tuple(role for role in generic if role != "desc")
         self._numbers_only = (without_desc, _row_regex(without_desc))
 
@@ -304,7 +350,8 @@ class _TableReader:
 
     def _read(self, row: str) -> LineItem | None:
         cells = _split_cells(row, self.layout.piped)
-        if (self.layout.piped or self.layout.aligned) and len(cells) == len(self.layout.roles):
+        self._fits_header = (self.layout.piped or self.layout.aligned) and len(cells) == len(self.layout.roles)
+        if self._fits_header:
             item = self._from_values(self.layout.roles, cells, delimited=True)
             if item is not None or self.layout.piped:
                 return item
@@ -314,7 +361,7 @@ class _TableReader:
         # narrowed; matching a row is quadratic in the length of its gaps.
         self._shown = row
         row = _WIDE_RUN.sub("  ", row)
-        return self._from_order(row) or self._amount_only(row)
+        return self._from_order(row) or self._from_loose_order(row) or self._amount_only(row)
 
     def _from_values(
         self, roles: tuple[str, ...], values: list[str], delimited: bool = False
@@ -322,8 +369,9 @@ class _TableReader:
         """Build an item from one value per column; ``None`` if a value does not fit its column."""
         patterns = _CELL_PATTERN if delimited else _VALUE_PATTERN
         columns: dict[str, list[str]] = {}
+        per_measure = False
         for role, value in zip(roles, values, strict=True):
-            if role in ("", "ignored", "position", "measure"):
+            if role in ("", "ignored", "position", "measure", "code"):
                 continue
             if role == "date":
                 role = "desc"  # kept in front of the description
@@ -334,7 +382,13 @@ class _TableReader:
             elif role not in ("desc", "sku"):
                 if value in _BLANK_CELL:
                     continue
+                if role in ("tax", "tax_rate") and _TAX_CODE_CELL.fullmatch(value):
+                    continue
                 value = mark_plain_groups(value) if delimited else value
+                if role == "unit" and (match := _PRICE_PER_MEASURE.fullmatch(value)):
+                    value, per_measure = match["price"], True
+                elif role == "qty" and not delimited:
+                    value = re.sub(rf"\s?{_MEASURE}$", "", value, flags=re.IGNORECASE)
                 if not patterns[role].fullmatch(value) or self._number(value) is None:
                     return None
             columns.setdefault(role, []).append(value)
@@ -362,7 +416,8 @@ class _TableReader:
             if not row_adds_up(item):
                 other = replace(item, amount=self._number(value) or Decimal(0))
                 item = other if row_adds_up(other) else item
-        return item
+        # "0.90 / 100 pcs" and "50.00 per week" for 10 days: such a price must explain the amount.
+        return None if per_measure and not row_adds_up(item) else item
 
     def _with_column(self, item: LineItem, name: str, value: str) -> LineItem:
         """Return ``item`` with a tax or discount value, as an amount or as a rate.
@@ -401,6 +456,15 @@ class _TableReader:
             if candidates:
                 return self._choose(candidates, row)
         return self._without_description(row)
+
+    def _from_loose_order(self, row: str) -> LineItem | None:
+        """Read a row with a unit behind a number or a code in the tax column, if it adds up."""
+        for roles, pattern in self._loose:
+            match = pattern.match(row)
+            item = self._from_values(roles, list(match.groups())) if match else None
+            if item is not None and row_adds_up(item):
+                return self._split_code(item) if roles != self.layout.roles else item
+        return None
 
     def _without_description(self, row: str) -> LineItem | None:
         roles, pattern = self._numbers_only
@@ -450,7 +514,11 @@ class _TableReader:
         if not candidates:
             return None
         item = self._choose(candidates, row)
-        if len(self.layout.roles) != 2 and _LEFTOVER_VALUES.search(item.description):
+        has_values = bool({"qty", "unit"} & set(self.layout.roles))
+        lost = has_values and (
+            self._fits_header or _LOST_VALUES.search(" ".join(strip_dates(item.description).split())) is not None
+        )
+        if lost or (len(self.layout.roles) != 2 and _LEFTOVER_VALUES.search(item.description)):
             self.warnings.append(
                 f"item row {_shorten(self._shown)!r} does not match the table columns; "
                 f"only the description and the amount {item.amount} were read"

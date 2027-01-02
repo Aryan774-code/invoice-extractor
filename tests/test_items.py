@@ -8,8 +8,10 @@ from decimal import Decimal
 
 import pytest
 
+from invoice_extractor import extract_invoice
 from invoice_extractor.export import to_csv
 
+from .conftest import TODAY
 from .helpers import extract, rows
 
 HEADER = "Description                 Qty   Unit Price   Amount\n"
@@ -193,3 +195,91 @@ def test_repeated_header_and_sentence_that_looks_like_one() -> None:
     )  # fmt: skip
     assert [row[0] for row in rows(invoice)] == ["Widget", "Gadget"]
     assert invoice.warnings == []
+
+
+# --- codes in the tax column, and values that do not fit their column ------------------
+
+
+def _rows(table: str) -> tuple[list[tuple[str, object, object, object]], list[str]]:
+    invoice = extract_invoice(f"Acme Ltd\nInvoice No: 1\nDate: 2026-12-01\n\n{table}", today=TODAY)
+    rows: list[tuple[str, object, object, object]] = [
+        (item.description, item.quantity, item.unit_price, item.amount) for item in invoice.line_items
+    ]
+    return rows, invoice.warnings
+
+
+def _narrow(table: str) -> str:
+    """Return ``table`` with single spaces, as the text of a PDF has it."""
+    return "\n".join(" ".join(line.split()) for line in table.split("\n"))
+
+
+@pytest.mark.parametrize("narrow", [False, True])
+@pytest.mark.parametrize(
+    ("header", "first", "second"),
+    [("VAT", "T1", "T0"), ("VAT", "S", "Z"), ("Tax", "Y", "N"), ("Tax", "GST", "FRE"), ("VAT", "20%", "Exempt"),
+     ("VAT", "20%", "No VAT"), ("VAT", "Standard", "Zero rated"), ("VAT", "O/S", "N/A"), ("VAT %", "S", "E"),
+     ("VAT Code", "S", "Z"), ("VAT Code", "1", "2")],
+)  # fmt: skip
+def test_a_code_in_the_tax_column(header: str, first: str, second: str, narrow: bool) -> None:
+    table = (
+        f"Description        Qty   Unit Price   {header:<13}Amount\n"
+        f"Bolt M8            100   \u00a30.20        {first:<13}\u00a320.00\n"
+        f"Book               2     \u00a35.00        {second:<13}\u00a310.00\nTotal \u00a330.00\n"
+    )
+    rows, warnings = _rows(_narrow(table) if narrow else table)
+    assert rows == [
+        ("Bolt M8", Decimal(100), Decimal("0.20"), Decimal("20.00")),
+        ("Book", Decimal(2), Decimal("5.00"), Decimal("10.00")),
+    ]
+    assert warnings == []
+
+
+@pytest.mark.parametrize("narrow", [False, True])
+def test_units_behind_the_quantity_and_the_price(narrow: bool) -> None:
+    table = (
+        "Description        Qty      Unit Price        Amount\nFlour              10 kg    \u00a32.00/kg          \u00a320.00\n"
+        "Crane hire         2 wks    \u00a350.00 per week   \u00a3100.00\nHook               3        \u00a31.00 each        \u00a33.00\n"
+        "Total \u00a3123.00\n"
+    )
+    rows, warnings = _rows(_narrow(table) if narrow else table)
+    assert [row[:2] for row in rows] == [("Flour", 10), ("Crane hire", 2), ("Hook", 3)]
+    assert warnings == []
+
+
+def test_a_unit_column_in_a_table_without_alignment() -> None:
+    table = "Description Qty Unit Rate Amount\nCement 53 grade 20 bag 350 7,000\nRiver sand 2 ton 1,500 3,000\nTotal Rs. 10,000\n"
+    assert _rows(table)[0] == [("Cement 53 grade", 20, 350, 7000), ("River sand", 2, 1500, 3000)]
+
+
+@pytest.mark.parametrize("narrow", [False, True])
+@pytest.mark.parametrize(
+    "row",
+    ["Flour              10 bags   \u00a32.00/kg     \u00a350.00", "Screws             500       \u00a32.00/100    \u00a310.00",
+     "Bolt M8            100       \u00a30.25 T1      \u00a320.00"],
+)  # fmt: skip
+def test_values_left_in_the_description_are_reported(row: str, narrow: bool) -> None:
+    table = f"Description        Qty       Unit Price   Amount\n{row}\nTotal \u00a350.00\n"
+    rows, warnings = _rows(_narrow(table) if narrow else table)
+    assert rows[0][1:3] == (None, None)
+    assert any("does not match the table columns; only the description and the amount" in warning for warning in warnings)
+
+
+@pytest.mark.parametrize(
+    "description",
+    ["Goodwill credit", "Goodwill credit 2026", "Call-out 3 hours", "Room 12 deep clean", "Hosting 1 Nov to 30 Nov 2026",
+     "Hosting 01/12/2026 - 31/12/2026", "Filing fee UK"],
+)  # fmt: skip
+def test_numbers_of_a_description_are_not_reported(description: str) -> None:
+    table = (
+        "Description                         Qty   Unit Price   VAT    Amount\n"
+        "Bolt M8                             100   \u00a30.20        S      \u00a320.00\n"
+        f"{description:<61}\u00a35.00\nTotal \u00a325.00\n"
+    )
+    rows, warnings = _rows(table)
+    assert rows[1] == (description, None, None, Decimal("5.00"))
+    assert warnings == []
+
+
+def test_a_code_without_a_number_before_it_stays_in_the_description() -> None:
+    rows, _ = _rows("Description         VAT    Amount\nFiling fee UK              \u00a310.00\nAdvice              20%    \u00a320.00\n")
+    assert [row[0] for row in rows] == ["Filing fee UK", "Advice"]
