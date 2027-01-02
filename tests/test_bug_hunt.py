@@ -158,6 +158,43 @@ def test_a_line_that_states_the_currency(label: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("line", "currency"),
+    [("All prices in Australian dollars", "AUD"), ("All amounts are in Canadian dollars", "CAD"), ("Prices in US dollars", "USD"),
+     ("PRICES IN AUSTRALIAN DOLLARS", "AUD"), ("All prices in CAN$", "CAD"), ("All prices in CDN$", "CAD"), ("Amounts are quoted in A$.", "AUD"),
+     ("Currency: Canadian dollars", "CAD"), ("Currency: CDN$", "CAD")],
+)  # fmt: skip
+def test_a_currency_stated_by_its_name(line: str, currency: str) -> None:
+    assert invoice("Total   $300.00", above=line).currency == currency
+    assert invoice(f"Total   $300.00\n{line}").currency == currency
+    assert invoice(f"Total   300.00\n{line}", PLAIN).currency == currency
+    assert invoice(f"Total   \u00a3300.00\n{line}", POUNDS).currency == "GBP"
+
+
+@pytest.mark.parametrize(
+    ("name", "currency"),
+    [("euros", "EUR"), ("Euro", "EUR"), ("pounds sterling", "GBP"), ("Swiss francs", "CHF"), ("Indian rupees", "INR"), ("the Euro", "EUR")],
+)
+def test_other_names_of_currencies(name: str, currency: str) -> None:
+    assert invoice(f"Total   300.00\nAll prices in {name}", PLAIN).currency == currency
+
+
+@pytest.mark.parametrize("sign", ["CAN$", "CDN$", "CAN $"])
+def test_more_signs_of_canadian_dollars(sign: str) -> None:
+    assert invoice(f"Total {sign}300.00").currency == "CAD"
+    assert invoice("Total $300.00", SURVEY.replace("$", sign)).currency == "CAD"
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["We accept Australian dollars", "Payment accepted in Australian dollars", "Prices in Australian dollars on request",
+     "Fees for payments in Australian dollars: 3%", "You can pay in Canadian dollars"],
+)  # fmt: skip
+def test_names_of_currencies_that_state_nothing(line: str) -> None:
+    assert invoice(f"Total   $300.00\n{line}").currency == "USD"
+    assert invoice(f"Total   300.00\n{line}", PLAIN).currency is None
+
+
+@pytest.mark.parametrize(
     "line", ["Account currency: EUR", "Bank account currency: EUR", "Foreign currency: USD payments add 3%", "Bank details\nCurrency: EUR"]
 )
 def test_the_currency_of_an_account_is_not_that_of_the_invoice(line: str) -> None:
@@ -212,6 +249,48 @@ def test_a_conversion_to_us_dollars_says_that_the_total_has_other_dollars() -> N
 def test_a_conversion_in_a_tax_line() -> None:
     found = invoice("Subtotal \u20ac300.00\nVAT 20% \u20ac60.00 (\u00a351.60)\nTotal \u20ac360.00 (\u00a3309.60)", PLAIN)
     assert (str(found.tax), str(found.total), found.warnings) == ("60.00", "360.00", [])
+
+
+@pytest.mark.parametrize("label", ["Total", "Grand total", "Amount due", "Balance due", "Net payable"])
+@pytest.mark.parametrize(
+    "part",
+    ["(includes GST $27.27)", "(including $27.27 GST)", "incl. GST $27.27", ", including GST $27.27", "inclusive of GST $27.27",
+     "of which GST $27.27", "(of which $27.27 is GST)", "GST included: $27.27", "(GST included: $27.27)", "GST @ 10% $27.27",
+     "(GST @ 10% $27.27)", ", GST 10%: $27.27", "(GST $27.27)", "(includes 10% GST: $27.27)"],
+)  # fmt: skip
+def test_the_tax_in_the_line_of_the_total_is_a_part_of_it(label: str, part: str) -> None:
+    found = invoice(f"{label} $300.00 {part}")
+    assert (str(found.total), str(found.tax), found.tax_inclusive, found.warnings) == ("300.00", "27.27", True, [])
+
+
+def test_the_tax_in_the_line_of_the_total_counts_only_if_the_sums_agree() -> None:
+    net = PLAIN.replace("300.00", "250.00")
+    found = invoice("Subtotal \u00a3250.00\nTotal \u00a3300.00 (including \u00a350.00 VAT)", net)
+    assert (str(found.total), str(found.tax), found.warnings) == ("300.00", "50.00", [])
+    found = invoice("Subtotal \u00a3250.00\nVAT 20% \u00a350.00\nTotal \u00a3300.00 (including \u00a350.00 VAT)", net)
+    assert (str(found.total), str(found.tax), len(found.taxes), found.warnings) == ("300.00", "50.00", 1, [])
+    for part in ("(incl. 10% VAT \u00a350.00)", "(incl. VAT \u00a340.00 and duty \u00a310.00)"):
+        found = invoice(f"Total \u00a3300.00 {part}", PLAIN)
+        assert (str(found.total), found.tax) == ("300.00", None)
+    found = invoice("Total \u00a3300.00 (incl. VAT \u00a350.00)", net.replace("250", "280"))
+    assert (str(found.total), found.tax, len(found.warnings)) == ("300.00", None, 1)
+
+
+@pytest.mark.parametrize(
+    "total",
+    ["Total (incl. VAT) 300.00", "Total incl. GST 300.00", "Total (3 items) 300.00", "Total   2   300.00", "Total including delivery 300.00",
+     "Total 250.00 50.00 300.00", "Total   250.00   50.00   300.00", "Total 250.00 VAT 50.00 300.00", "Total 250.00 incl. VAT 300.00",
+     "Total 250.00 (VAT 50.00) 300.00", "Total (incl. VAT 50.00) 300.00", "Total 300.00 (incl. VAT)", "Total 300.00 (includes 2 items)",
+     "Total for 400 items incl. VAT 300.00", "Total 2026 incl. VAT 300.00", "Total 300.00 (incl. delivery 20.00)", "Total 300 (incl. VAT 50)"],
+)  # fmt: skip
+def test_the_total_in_a_line_with_other_numbers(total: str) -> None:
+    assert invoice(total, PLAIN).total == 300
+
+
+@pytest.mark.parametrize("total", ["(300.00) (incl. VAT 50.00)", "(300.00) incl. VAT (50.00)", "-300.00 (including VAT -50.00)", "(250.00)   (50.00)   (300.00)"])
+def test_the_total_of_a_credit_note_in_a_line_with_other_numbers(total: str) -> None:
+    found = invoice(f"Total   {total}", "Site survey   1   300.00   (300.00)", title="CREDIT NOTE")
+    assert str(found.total) == "-300.00"
 
 
 @pytest.mark.parametrize(
@@ -293,27 +372,37 @@ def test_a_road_without_a_number_below_a_greeting(address: str) -> None:
 LABELS = ["Payment due", "Due", "Due date", "Payment due date", "Payment is due", "Please pay", "Payable", "Payment", "Balance due"]
 
 
-@pytest.mark.parametrize("word", ["by", "on or before", "no later than", "not later than", "by:"])
+@pytest.mark.parametrize("word", ["by", "before", "on or before", "no later than", "not later than", "by:"])
 @pytest.mark.parametrize("label", LABELS)
 def test_a_due_date_with_a_word_before_it(label: str, word: str) -> None:
     for found in (invoice("Total $300.00", above=f"{label} {word} 20 December 2026"), invoice(f"Total $300.00\n{label} {word} 2026-12-20")):
         assert found.due_date == date(2026, 12, 20)
 
 
-@pytest.mark.parametrize("line", ["Payment due on", "Due on", "Payment due", "Due date:", "Due date is", "Payment due by\n"])
+@pytest.mark.parametrize("line", ["Payment due on", "Please pay on", "Payable on", "Due on", "Payment due", "Due date:", "Due date is", "Payment due by\n"])
 def test_more_due_dates(line: str) -> None:
     assert invoice("Total $300.00", above=f"{line} 20 December 2026").due_date == date(2026, 12, 20)
 
 
 @pytest.mark.parametrize(
     "line",
-    ["Discount due by", "2% discount for payment by", "2% off for early payment by", "Save 2% if you pay by", "Delivery due by", "Delivery is due by", "Goods due no later than",
+    ["Discount due by", "2% discount for payment by", "2% off for early payment by", "Save 2% if you pay by",
+     "Save 2% if you pay before", "Delivery due before", "Deliver before", "Do not pay before", "Delivery due by", "Delivery is due by", "Goods due no later than",
      "Reminder due on", "Reminder is due by", "Reminder sent on", "Previous balance due by", "Deposit due on or before", "Delivery by"],
 )  # fmt: skip
 def test_what_else_is_due(line: str) -> None:
     assert invoice("Total $300.00", above=f"{line} 10 December 2026").due_date is None
     found = invoice("Total $300.00", above=f"{line} 10 December 2026\nPayment due by 20 December 2026")
     assert found.due_date == date(2026, 12, 20)
+
+
+@pytest.mark.parametrize(
+    "line", ["Pay before 10 December 2026 and save 2%", "Pay by December 10, 2026 for a 2% discount", "Pay by 10.12.2026 to get 2% off"]
+)
+def test_the_last_day_of_a_discount(line: str) -> None:
+    assert invoice("Total $300.00", above=line).due_date is None
+    assert invoice("Total $300.00", above=f"{line}\nPayment due before 20 December 2026").due_date == date(2026, 12, 20)
+    assert invoice("Total $300.00", above="Due by 20 December 2026. 2% discount if paid earlier.").due_date == date(2026, 12, 20)
 
 
 # --- the customer -----------------------------------------------------------------------

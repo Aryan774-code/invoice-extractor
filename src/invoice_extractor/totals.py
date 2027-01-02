@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
+from itertools import islice
 
 from invoice_extractor.amounts import (
     CURRENCY_CODES,
@@ -84,6 +85,10 @@ _OTHER_TOTAL = re.compile(
     re.IGNORECASE,
 )
 _TOTAL_LABELS = tuple(re.compile(rf"^\s*{label}", re.IGNORECASE) for label in TOTAL_LABELS)
+#: No line of totals has more amounts than this; the rest of them is not looked at.
+_MAX_COLUMNS = 20
+#: How far a tax may be from the one computed from its rate.
+_SLACK = Decimal("0.02")
 _PLAIN_TOTAL = 1  #: rank of a line that just says "Total"
 
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
@@ -99,6 +104,13 @@ _DURATION = re.compile(
 _SENTENCE = re.compile(r"\s(?:is|are|may|will|must|should|shall|can|if|within)\s")
 #: After a colon, a wide gap or "is", a bare number in such a line is an amount all the same.
 _AMOUNT_NEXT = re.compile(r"(?:\s{2}|[\t:]\s*|\b(?:is|are|be)\s)$")
+#: In the line of a total after its amount: "300.00 (includes GST 27.27)", "300.00, of which VAT 50.00".
+_PART_OF_TOTAL = re.compile(
+    r"\b(?:incl(?:udes|uding|uded|usive)?|of\s+which|thereof|contain(?:s|ing))(?![a-z])", re.IGNORECASE
+)
+_NOT_PART_OF_TOTAL = re.compile(r"\b(?:excl\w*|ex|plus|add(?:ed)?|before|without|not)\b|\+", re.IGNORECASE)
+_BRACKET_AT_END = re.compile(r"\s*[(\[][^()\[\]]*[)\]]\W*")
+_TAX_WORD = re.compile(rf"\b(?P<label>{_TAX_NAME})\b", re.IGNORECASE)
 _DETACHED_MINUS = re.compile(r"(?<=\s\s)-\s(?=\S*\d)")
 
 
@@ -117,16 +129,18 @@ def _last_amount(line: str, style: NumberStyle, currency: str | None = None) -> 
     """Return the right-most amount on a totals line, ignoring percentages, dates and durations.
 
     The same amount in another currency than ``currency`` does not count: "CAD 100.00 (approx. USD 73.00)".
-
+    Nor does a part of a total that is named after it: "300.00 (includes GST 27.27)".
     A number with cents wins over a later bare one: "115.00 EUR (3 items)". A bare
     one inside a sentence is no amount, unless it stands apart from the words.
     """
     sentence = _SENTENCE.search(line)
+    rate = _PERCENT.search(line)
     line = strip_dates(_DURATION.sub(" ", _PERCENT.sub(" ", line)))
     line = _DETACHED_MINUS.sub("-", line)
     if not style.mark_groups:
         line = mark_plain_groups(line)
     line = own_amount(line)
+    line = line[: _end_of_total(line, style, parse_amount(rate[1]) if rate else None)]
     tokens = [
         match.group(0)
         for match in _MONEY.finditer(line)
@@ -137,6 +151,58 @@ def _last_amount(line: str, style: NumberStyle, currency: str | None = None) -> 
     if not tokens:
         return None
     return (with_cents or tokens)[-1]
+
+
+def _end_of_total(line: str, style: NumberStyle, rate: Decimal | None) -> int:
+    """Return where the amount of a total ends if only a part of it follows, such as the tax in it, or the end of ``line``.
+
+    The part must be less than the amount before it: in "250.00 incl. VAT 300.00" the last one is the total. A tax
+    without a word like "includes" is a part in brackets, or if ``rate`` says so: "300.00 VAT @ 20% 50.00".
+    """
+    if not (_PART_OF_TOTAL.search(line) or _TAX_WORD.search(line)):
+        return len(line)
+    if not any(label.match(line) for label in (_SUBTOTAL, *_TOTAL_LABELS)):
+        return len(line)
+    amounts = [(match, abs(parse_amount(match[0], style) or Decimal(0))) for match in islice(_MONEY.finditer(line), _MAX_COLUMNS)]
+    found = (Decimal(0), len(line))
+    for index, (match, amount) in enumerate(amounts[:-1]):
+        after = line[match.end() :]
+        parts = [part for _, part in amounts[index + 1 :]]
+        if max(parts) >= amount or _NOT_PART_OF_TOTAL.search(after):
+            continue
+        if match[0].isdigit() and not _BRACKET_AT_END.fullmatch(after) and _HAS_CENTS.search(after):
+            continue  # "Total for 400 items incl. VAT 300.00"
+        if not _PART_OF_TOTAL.search(after):
+            if len(parts) > 1 or not _TAX_WORD.search(after):
+                continue
+            added = rate is not None and abs(amount * rate / 100 - parts[0]) <= _SLACK
+            inside = rate is not None and _is_share(parts[0], amount, rate)
+            if added or not (inside or after.lstrip().startswith(("(", "["))):
+                continue
+        if amount >= found[0]:
+            found = (amount, match.end())
+    return found[1]
+
+
+def _is_share(tax: Decimal, total: Decimal, rate: Decimal) -> bool:
+    """Whether ``tax`` is the part of ``total`` that a tax of ``rate`` percent makes."""
+    return abs(total * rate / (100 + rate) - tax) <= _SLACK
+
+
+def _tax_in_total(line: str, total: Decimal, invoice: Invoice, style: NumberStyle) -> TaxLine | None:
+    """Return the tax that the line of the total states as a part of it, if the sums of ``invoice`` agree."""
+    percent = _PERCENT.search(line)
+    rate = parse_amount(percent[1]) if percent else None
+    plain = _PERCENT.sub(" ", line)
+    after = plain[_end_of_total(plain, style, rate) :]
+    label, amounts = _TAX_WORD.search(after), [parse_amount(match[0], style) for match in _MONEY.finditer(after)]
+    if label is None or len(amounts) != 1 or (tax := amounts[0]) is None or tax <= 0 or total <= 0:
+        return None
+    net = invoice.subtotal if invoice.subtotal is not None else sum((item.amount for item in invoice.line_items), Decimal(0))
+    net += (invoice.shipping or 0) - (invoice.discount or 0) + (invoice.rounding or 0)
+    if min(abs(net - total), abs(net + tax - total)) > _SLACK / 2 or (rate is not None and not _is_share(tax, total, rate)):
+        return None
+    return TaxLine(label["label"], tax, rate)
 
 
 class _TaxLines:
@@ -202,6 +268,7 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
     converted: dict[int, Decimal] = {}  # totals in another currency, used if there is no other
     before_tax: Decimal | None = None
     taxes = _TaxLines()
+    lines_of_totals: dict[int, str] = {}
     taxes_closed = False  # a total after the tax lines ends them
 
     for raw_line in lines:
@@ -254,13 +321,17 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
                 # "Total", tax lines, "Total" again: the first one was before tax.
                 before_tax = totals.pop(rank) if before_tax is None else before_tax
             if rank not in totals:
-                name, totals[rank] = "total", amount
+                name, totals[rank], lines_of_totals[rank] = "total", amount, line
             taxes_closed = taxes_closed or has_tax
         if name is not None and (reading := ambiguity(token, style)):
             invoice.warnings.append(f"{name} {reading}")
 
     if invoice.subtotal is None:
         invoice.subtotal = before_tax
+    if totals and not taxes.lines and taxes.stated_total is None and invoice.withholding is None and not invoice.reverse_charge:
+        best = min(totals)
+        if inside := _tax_in_total(lines_of_totals[best], totals[best], invoice, style):
+            taxes.add(inside, inclusive=True)
     taxes.store(invoice)
     if found := totals or converted:
         invoice.total = found[min(found)]

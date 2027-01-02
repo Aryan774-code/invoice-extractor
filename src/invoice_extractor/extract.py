@@ -177,13 +177,17 @@ _OTHER_PAPER = re.compile(
 #: Before "due": not the payment of this invoice. "Next service due", "Previous balance due", "Deposit due".
 _OTHER_DUE = re.compile(
     r"\b(?:returns?|service|deposit|renewal|delivery|instal?lment|discount|inspection|report|filing|maintenance|goods"
-    r"|shipment|review|retainer|reminder)\s+(?:(?:is|are|was|will\s+be)\s+)?$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\bearly\s+$|(?:\b(?:discount|save)|%\s*off)\b.*$",
+    r"|shipment|review|retainer|reminder)\s+(?:(?:is|are|was|will\s+be)\s+)?$|\b(?:previous|prior|last|next|first)\s+(?:[^\W\d_]+\s+){0,2}$|\b(?:early|not)\s+$|(?:\b(?:discount|save)|%\s*off)\b.*$",
     re.IGNORECASE,
 )
 _DUE_DATE = re.compile(
-    r"\b(?:(?:due date|(?:payment )?due(?: date)?)(?: is)?(?: (?:by|on or before|on|(?:no|not) later than))?"
-    r"|pay(?:able|ment)? (?:by|on or before|(?:no|not) later than))\s*[:\-]?\s*",
+    r"\b(?:(?:due date|(?:payment )?due(?: date)?)(?: is)?(?: (?:by|before|on or before|on|(?:no|not) later than))?"
+    r"|pay(?:able|ment)? (?:by|before|on or before|(?:no|not) later than)|pay(?:able)? on)\s*[:\-]?\s*",
     re.IGNORECASE,
+)
+#: After the date: "Pay by 10 December 2026 and save 2%". Then it is the last day of the discount.
+_FOR_DISCOUNT = re.compile(
+    r"^(?:[^.,;\n]|[.,](?=\s?\d))*?\b(?:and|to|for)\b[^.;\n]*?(?:\b(?:discount|sav(?:e|ings?)|rebate)\b|%\s*off\b)", re.IGNORECASE
 )
 _DATE_DUE = re.compile(r"(?:date due|date)\s*:?\s*", re.IGNORECASE)
 
@@ -578,6 +582,8 @@ def _labels(
         if exact and not (_EXACT_DUE if label is _DUE_DATE else _EXACT_DATE).match(own):
             continue
         if _is_of_something_else(own, match[0].lower(), label):
+            continue
+        if label is _DUE_DATE and _FOR_DISCOUNT.match(line[match.end() :]):
             continue
         if (
             label is _PLAIN_DATE

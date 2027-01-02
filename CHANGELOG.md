@@ -22,13 +22,19 @@ output of every bundled sample is unchanged.
 - **The street became the vendor** when the title carries the number: `INVOICE No. 10
   Brook Farm Shop` above `12 High Street`. A line of an address is no longer used as the
   vendor, also not `Unit 4, Dock Road` or `Whitby YO21 3PU` below a greeting.
-- **`Payment due by 16 December 2026` gave no due date.** `by`, `on`, `on or before` and
-  `no later than` are now understood after every due label.
+- **`Payment due by 16 December 2026` gave no due date.** `by`, `before`, `on`, `on or
+  before` and `no later than` are now understood after every due label.
 - **`Billing Address` and `Invoice Address` gave no customer.** They are used when no other
   label names one, and not when the vendor stands there.
 - **The total was taken from the converted amount** in `Total CAD 100.00 (approx. USD
   73.00)` and `Total £100.00 (€115.00)`. The same holds for tax and the other lines of the
   totals.
+- **The total was the tax inside it** in `Total $300.00 (includes GST $27.27)`, `Total
+  £300.00 (including £50.00 VAT)` and the like. The amount before is now the total, and the
+  tax goes to `tax`, with `tax_inclusive`, when there is no tax line and the sums agree.
+- **Currencies stated by name were ignored**: `All prices in Australian dollars`, `Amounts in
+  Swiss francs`. With `$` amounts the result was USD. `CAN$` is now known as well, and
+  `CDN$` also in such a sentence.
 
 ### Changes to existing output
 
@@ -40,7 +46,7 @@ output of every bundled sample is unchanged.
 - `vendor` is `null`, with the warning "vendor not found", when the first line of the header
   is an address.
 - `Delivery is due by ...`, `Reminder due on ...` and `Save 2% if you pay by ...` are no
-  longer the due date.
+  longer the due date, nor is the date in `Pay by 10 December 2026 and save 2%`.
 
 ### Documentation
 

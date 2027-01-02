@@ -38,6 +38,7 @@ def minor_unit(currency: str | None) -> Decimal:
 _DOLLARS = {
     "US$": "USD", "CA$": "CAD", "C$": "CAD", "AU$": "AUD", "A$": "AUD", "NZ$": "NZD",
     "S$": "SGD", "HK$": "HKD", "R$": "BRL", "MX$": "MXN", "CDN$": "CAD", "CDN $": "CAD",
+    "CAN$": "CAD", "CAN $": "CAD",
 }  # fmt: skip
 #: Codes a symbol can stand for, besides its default in ``CURRENCY_SYMBOLS``.
 _SHARED_SYMBOLS = {
@@ -57,6 +58,13 @@ _APOSTROPHES = "'\u2019"
 SYMBOL_CLASS = "[" + re.escape("".join(CURRENCY_SYMBOLS)) + "]"
 _CODE_GROUP = "(?:" + "|".join(CURRENCY_CODES + _WORDLIKE_CODES) + ")"
 _DOLLAR_GROUP = "(?:" + "|".join(re.escape(d) for d in sorted(_DOLLARS, key=len, reverse=True)) + ")"
+#: The names of currencies, for a sentence or line that states one: "All prices in Australian dollars".
+_CURRENCY_NAMES = {
+    "USD": r"(?:US|U\.S\.|USA|American|United States) dollars?", "CAD": r"Canadian dollars?|CDN", "AUD": r"Australian dollars?",
+    "NZD": r"New Zealand dollars?", "SGD": r"Singapore(?:an)? dollars?", "HKD": r"Hong Kong dollars?", "EUR": r"euros?",
+    "GBP": r"(?:British )?pounds? sterling|British pounds?|sterling", "CHF": r"Swiss francs?", "INR": r"Indian rupees?",
+}  # fmt: skip
+_NAME_GROUP = "(?:" + "|".join(_CURRENCY_NAMES.values()) + ")"
 _BEFORE = rf"(?:\b{_CODE_GROUP}(?:\s?{SYMBOL_CLASS})?|\b{_DOLLAR_GROUP}|{SYMBOL_CLASS}|\bRs\.?)\s?"
 _AFTER = rf"(?:\s?(?:{_CODE_GROUP}\b|{SYMBOL_CLASS}(?!\d)))"
 
@@ -73,7 +81,7 @@ MONEY_PATTERN = (
 
 #: "Currency: EUR", "Invoice currency is EUR", "Currency code: EUR".
 _STATED_CURRENCY = re.compile(
-    rf"\bcurrency(?:[ \t]+code)?(?:[ \t]+is)?\s*[:\-]?\s*({_CODE_GROUP})\b", re.IGNORECASE
+    rf"\bcurrency(?:[ \t]+code)?(?:[ \t]+is)?\s*[:\-]?\s*({_CODE_GROUP}\b|{_DOLLAR_GROUP}|{_NAME_GROUP}\b)", re.IGNORECASE
 )
 #: Before "currency" in its column: "Account currency: EUR" says nothing about the amounts of the invoice.
 _OTHER_CURRENCY = re.compile(
@@ -121,8 +129,14 @@ _GOODS = re.compile(
     rf"(?<![\d.,$\-])(\d{{1,4}}[ \t]+){_CODE_GROUP}(?={_NAME_FOLLOWS})"
     rf"|\b{_CODE_GROUP}([ \t]?\d{{1,4}}(?:[A-Za-z]|(?={_NAME_FOLLOWS})))"
 )
-#: A code named in words: "All amounts in CAD".
-_CODE_IN_WORDS = re.compile(rf"(?i:\b{_MONEY_WORD}\b[^.\n\d]{{0,24}}?\bin[ \t]+)({'|'.join(CURRENCY_CODES)})\b")
+#: A currency named in words: "All amounts in CAD", "Prices in Australian dollars". "Fees for payments in EUR" and
+#: "Prices in EUR on request" are about other amounts.
+_CODE_IN_WORDS = re.compile(
+    rf"(?i:\b{_MONEY_WORD}\b(?![^.\n\d]{{0,24}}?\bfor[ \t](?:\w+[ \t])?(?:payment|transfer|cheque|check)s?[ \t]+in\b)"
+    r"[^.\n\d]{0,24}?\bin[ \t]+(?:the[ \t]+)?)"
+    rf"((?:{'|'.join(CURRENCY_CODES)})\b|{_DOLLAR_GROUP}(?!\d)|(?i:{_NAME_GROUP})\b)"
+    r"(?![^.\n]*(?i:\b(?:on[ \t]+request|available)\b))"
+)
 #: A code alone in a cell ("Amount    EUR"). A code inside ordinary text ("CAD drafting", "RON SMITH")
 #: says nothing about the currency.
 _CODE_ALONE = re.compile(
@@ -492,7 +506,7 @@ def _stated_currencies(text: str, sign: str | None) -> tuple[set[str], set[str]]
     for match in _STATED_CURRENCY.finditer(text):
         before = re.split(_CELL_GAP, text[text.rfind("\n", 0, match.start()) + 1 : match.start()])[-1]
         after = text[match.end() :].split("\n", 1)[0]
-        code = match[1].upper()
+        code = _code_of(match[1])
         if _OTHER_CURRENCY.search(before) or re.search(r"\baccept", after, re.IGNORECASE):
             doubtful.add(code)
         elif last is None or match.start() < last or _fits(code, sign):
@@ -511,7 +525,15 @@ def _own_lines(text: str) -> Iterator[str]:
 
 def _in_words(text: str) -> set[str]:
     """Return the currency of "All amounts in CAD", or more than one if several are named equally often."""
-    return set(_leaders(Counter(code for line in _own_lines(text) for code in _CODE_IN_WORDS.findall(line))))
+    return set(_leaders(Counter(_code_of(name) for line in _own_lines(text) for name in _CODE_IN_WORDS.findall(line))))
+
+
+def _code_of(name: str) -> str:
+    """Return the ISO code of ``name``: a code, a sign such as ``A$`` or words such as "Swiss francs"."""
+    for code, names in _CURRENCY_NAMES.items():
+        if re.fullmatch(names, name, re.IGNORECASE):
+            return code
+    return _DOLLARS.get(name.upper(), name.upper())
 
 
 def _alone(text: str) -> set[str]:
@@ -668,7 +690,7 @@ def _is_other_amount(part: str, before: str) -> bool:
     if own_signs and not any(code in own_signs for code in named + signs):
         return True
     # "$50.00 (USD 36.50)": the dollar of the invoice is another one.
-    return not any(code in own_signs for code in signs) and not re.search(r"\b(?:incl\w*|vat|gst|hst|tax)\b", part, re.IGNORECASE)
+    return not any(code in own_signs for code in signs) and not re.search(r"\b(?:incl\w*|of\s+which|thereof|contains|vat|gst|hst|tax)\b", part, re.IGNORECASE)
 
 
 def _is_converted_to(text: str, sign: str | None) -> bool:
