@@ -176,3 +176,24 @@ def test_only_the_lines_above_the_table_of_a_pdf_are_spaced(tmp_path: Path) -> N
     first, second = read_pdf(path).split("\f")
     assert first.split("\n") == ["Acme Ltd   Leeds", *(" ".join(line.split()) for line in TABLE[1:])]
     assert second == "Bank 12-34-56"
+
+
+def test_the_columns_beside_the_title_and_bill_to_of_a_pdf(tmp_path: Path) -> None:
+    pytest.importorskip("pdfplumber")
+    header = [
+        "INVOICE                       Acme Ltd",
+        "Invoice Number                45 Market Road",
+        "INV-2041                      Leeds",
+        "Date of issue                 United Kingdom",
+        "1 December 2026               Tel 0117 496 0000",
+        "Bill To                       info@example.com",
+        "Harbour Ltd                   www.example.com",
+        "4 Quay Road",
+    ]
+    path = tmp_path / "invoice.pdf"
+    path.write_bytes(build_pdf(header + TABLE))
+
+    invoice = extract_invoice(read_pdf(path), today=TODAY)
+
+    assert (invoice.vendor, invoice.customer) == ("Acme Ltd", "Harbour Ltd")
+    assert (invoice.invoice_number, invoice.invoice_date) == ("INV-2041", date(2026, 12, 1))

@@ -517,3 +517,271 @@ def test_a_label_is_not_the_vendor(lines: str) -> None:
 @pytest.mark.parametrize("name", ["Final Invoice Services Ltd", "Invoice for Growth Ltd", "Name Badge Co", "Page One Books"])
 def test_companies_named_like_a_title_are_the_vendor(name: str) -> None:
     assert extract_invoice(f"{name}\nInvoice No: 1\n", today=TODAY).vendor == name
+
+
+# --- labels, titles and columns -------------------------------------------------------
+
+TABLE = """
+Description              Qty   Unit price   Amount
+Garden work                4       $25.00  $100.00
+
+Subtotal                                   $100.00
+Total                                      $100.00
+"""
+NUMBER_AND_DATE = "Invoice No: INV-7\nInvoice Date: 1 December 2026\n"
+#: Names that begin or end like a label, a title or a date.
+NAMES = [
+    "Final Invoice Services Ltd", "Contract Cleaning Ltd", "Date Palm Trading Ltd", "From Scratch Bakery Ltd",
+    "Bank Street Books", "The Page Company", "Seller Group", "To The Moon Ltd", "Date Night",
+    "Phone House", "Reference Point", "Due Diligence Ltd", "Credit Note Bureau Ltd", "Project 7 Brewing",
+    "Studio 54", "3M Company", "May Trading", "Site Services",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize(
+    "header",
+    [
+        "{name}\n12 High Street\n" + NUMBER_AND_DATE,
+        "INVOICE\n{name}\n12 High Street\n" + NUMBER_AND_DATE,
+        "INVOICE                 {name}\n                        12 High Street\n" + NUMBER_AND_DATE,
+        "INVOICE\nFrom\n{name}\n12 High Street\n" + NUMBER_AND_DATE,
+        "INVOICE\nFrom: {name}\n" + NUMBER_AND_DATE,
+        "INVOICE\nDate of issue 1 December 2026\n{name}\nInvoice No: INV-7\n",
+        "{name} Invoice Date: 1 December 2026\nInvoice No: INV-7\n",
+        "{name} Tel: 0117 496 0000\n" + NUMBER_AND_DATE,
+    ],
+    ids=["first", "below title", "beside title", "from", "from:", "below a date", "before a date", "before a phone"],
+)
+def test_a_vendor_named_like_a_label(name: str, header: str) -> None:
+    invoice = extract_invoice(header.format(name=name) + "Bill To: Harbour Ltd\n" + TABLE, today=TODAY)
+    assert (invoice.vendor, invoice.customer) == (name, "Harbour Ltd")
+    assert (invoice.document_type, invoice.invoice_number) == ("invoice", "INV-7")
+    assert invoice.invoice_date == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize(
+    "block",
+    [
+        "Bill To: {name}\n12 High Street",
+        "Bill To\n{name}\n12 High Street",
+        "Bill To      {name}\n             12 High Street",
+        "Bill To                  Oak Gardens Ltd\n{name}               5 Hill Lane\n12 High Street     Leeds",
+        "To\n{name}\n12 High Street",
+        "Customer     {name}\nProject      Roof",
+        "Bill To: {name} Invoice Date: 1 December 2026\n12 High Street",
+        "Bill To: {name} Tel: 0117 496 0000\n12 High Street",
+    ],
+    ids=["same line", "below", "beside", "below, vendor beside", "to", "list", "before a date", "before a phone"],
+)
+def test_a_customer_named_like_a_label(name: str, block: str) -> None:
+    text = f"Oak Gardens Ltd\n{NUMBER_AND_DATE}{block.format(name=name)}\n{TABLE}"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.customer) == ("Oak Gardens Ltd", name)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "Contract Ref: C-12", "Project Ref: P-9", "Job Order: 12", "Company VAT No: GB123456789", "Order Date: 3 October 2026",
+        "Bank account: 12345678", "Head Office Tel: 0117 496 0000", "Mode of payment: Transfer", "Vehicle Registration Date: 2026",
+    ],
+)  # fmt: skip
+def test_the_first_words_of_a_label_are_not_a_name(field: str) -> None:
+    # As the vendor there is none; below "Bill To" the next line has the name.
+    vendor = extract_invoice(f"INVOICE\n{field}\n{NUMBER_AND_DATE}", today=TODAY)
+    customer = extract_invoice(f"Acme Ltd\n{NUMBER_AND_DATE}Bill To:\n{field}\nHarbour Ltd\n", today=TODAY)
+    assert vendor.vendor is None
+    assert "vendor not found" in vendor.warnings
+    assert customer.customer == "Harbour Ltd"
+
+
+def test_words_of_a_label_after_a_name_are_cut_too() -> None:
+    text = f"Acme Ltd\n{NUMBER_AND_DATE}Bill To: Harbour Ltd Customer VAT No: GB123456789\n"
+    assert extract_invoice(text, today=TODAY).customer == "Harbour Ltd"
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Date of issue: 1 December 2026", "Date of issue December 1, 2026", "Issued on 1 December 2026", "Due 31 December 2026",
+     "Due Date 31 December 2026", "Date due December 31, 2026", "Date of Invoice: 1 December 2026"],
+)  # fmt: skip
+def test_the_vendor_below_a_date_of_the_document(label: str) -> None:
+    text = f"INVOICE\n{label}\nInvoice number INV-7\n\nAcme Ltd\n\nBill to\nHarbour Ltd\n{TABLE}"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.customer) == ("Acme Ltd", "Harbour Ltd")
+
+
+@pytest.mark.parametrize(
+    "line", ["Payment terms 30 days", "Due on receipt", "$100.00 due 31 December 2026", "www.example.com"]
+)
+def test_a_field_without_a_colon_is_not_the_vendor(line: str) -> None:
+    invoice = extract_invoice(f"INVOICE\n{line}\n{NUMBER_AND_DATE}Bill To: Harbour Ltd\n{TABLE}", today=TODAY)
+    assert invoice.vendor is None
+
+
+@pytest.mark.parametrize(
+    "beside",
+    ["PAID", "Page 1 of 2", "No. 5", "INV-7", "www.example.com", "1 December 2026", "Thank you for your business"],
+)
+def test_what_stands_beside_the_title_can_be_something_else(beside: str) -> None:
+    text = f"INVOICE              {beside}\nAcme Ltd\n{NUMBER_AND_DATE}"
+    assert extract_invoice(text, today=TODAY).vendor == "Acme Ltd"
+
+
+def test_an_address_beside_the_title_is_not_the_vendor() -> None:
+    address = "INVOICE                 12 High Street\n                        Greater Bristol\n"
+    assert extract_invoice(address + NUMBER_AND_DATE, today=TODAY).vendor is None
+    assert extract_invoice(address + "Acme Ltd\n" + NUMBER_AND_DATE, today=TODAY).vendor == "Acme Ltd"
+
+
+@pytest.mark.parametrize(
+    "vendor, customer", [("From", "To"), ("Seller", "Buyer"), ("Supplier", "Customer"), ("FROM", "BILL TO")]
+)
+def test_party_labels_without_a_colon(vendor: str, customer: str) -> None:
+    below = f"INVOICE\n{vendor}\nAcme Ltd\n\n{customer}\nHarbour Ltd\n\n{NUMBER_AND_DATE}{TABLE}"
+    columns = f"INVOICE\n{vendor:<20}{customer}\n{'Acme Ltd':<20}Harbour Ltd\n{NUMBER_AND_DATE}{TABLE}"
+    for text in (below, columns):
+        invoice = extract_invoice(text, today=TODAY)
+        assert (invoice.vendor, invoice.customer) == ("Acme Ltd", "Harbour Ltd")
+
+
+def test_a_code_below_a_customer_heading_is_not_a_name() -> None:
+    text = f"Acme Ltd\n{NUMBER_AND_DATE}Order          Customer\n77             C-100\n{TABLE}"
+    assert extract_invoice(text, today=TODAY).customer is None
+
+
+def test_from_and_to_in_a_table_are_not_the_parties() -> None:
+    text = f"INVOICE\n{NUMBER_AND_DATE}\nFrom      To       Nights\nLondon    Paris    3\n{TABLE}"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.customer) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "beside", ["Tel 0117 496 0000", "12 High Street", "Acme Ltd", "info@example.com", "Remittance Centre"]
+)
+@pytest.mark.parametrize("name", ["Harbour Ltd", "Jane Roe"])
+def test_the_name_below_bill_to_wins_over_the_next_column(beside: str, name: str) -> None:
+    text = f"Acme Ltd\n{NUMBER_AND_DATE}Bill To:            {beside}\n{name:<20}Leeds\n4 Quay Road\n{TABLE}"
+    assert extract_invoice(text, today=TODAY).customer == name
+
+
+@pytest.mark.parametrize(
+    "below", ["Sales Rep     Jane Roe", "Terms         Net 30", "Vessel        Mary Ann", "12 High Street"]
+)
+def test_the_name_beside_bill_to_when_no_name_is_below(below: str) -> None:
+    text = f"Acme Ltd\n{NUMBER_AND_DATE}Bill To       Harbour Ltd\n{below}\n{TABLE}"
+    assert extract_invoice(text, today=TODAY).customer == "Harbour Ltd"
+
+
+@pytest.mark.parametrize("word", ["Customer", "Client", "Buyer"])
+@pytest.mark.parametrize(
+    "label", ["Mobile: 0790 123456", "TRN: 100234567800003", "Manager: Jane Roe", "Manager     Jane Roe"]
+)
+def test_another_label_that_begins_with_customer(word: str, label: str) -> None:
+    text = f"Acme Ltd\n{NUMBER_AND_DATE}{word} {label}\nBill To: Harbour Ltd\n{TABLE}"
+    assert extract_invoice(text, today=TODAY).customer == "Harbour Ltd"
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("Invoice Number     45 Market Road\nINV-7              Leeds", "INV-7"),
+        ("Invoice Number     12A Market Road\nINV-7              Leeds", "INV-7"),
+        ("Invoice Number     45 Market Road", None),
+        ("Invoice Number     45\nDate               1 December 2026", "45"),
+        ("Invoice No.     2027-0042 Rev B", "2027-0042"),
+        ("Invoice No     1001      Date     1 December 2026", "1001"),
+    ],
+)
+def test_an_address_beside_the_label_of_the_number(lines: str, expected: str | None) -> None:
+    invoice = extract_invoice(f"Acme Ltd\n{lines}\nBill To: Harbour Ltd\n{TABLE}", today=TODAY)
+    assert (invoice.vendor, invoice.invoice_number) == ("Acme Ltd", expected)
+
+
+def test_a_number_below_its_label_is_not_the_vendor() -> None:
+    text = f"INVOICE\nInvoice Number\nINV-7\nAcme Ltd\nInvoice Date: 1 December 2026\n{TABLE}"
+    invoice = extract_invoice(text, today=TODAY)
+    assert (invoice.vendor, invoice.invoice_number) == ("Acme Ltd", "INV-7")
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("Invoice No: RE-2027 0042", "RE-2027 0042"),
+        ("Invoice No: 2027 / 42", "2027 / 42"),
+        ("Invoice No: 42 / 2027     Page 1", "42 / 2027"),
+        ("PO / Invoice No: 88 / 2027", "88"),
+        ("Invoice No: INV-7 2027", "INV-7"),
+        ("Invoice No: 7 / 88", "7"),
+    ],
+)
+def test_an_invoice_number_with_a_year_and_a_space(line: str, expected: str) -> None:
+    assert extract_invoice(f"Acme Ltd\n{line}\n", today=TODAY).invoice_number == expected
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("Pro-forma Invoice No: PF-4\nInvoice No: INV-7", "INV-7"),
+        ("Original Invoice No: INV-1\nINVOICE INV-7", "INV-7"),
+        ("Pro-forma Invoice No: PF-4", "PF-4"),
+        ("PROFORMA INVOICE\nProforma Invoice No: PF-4\nInvoice 2026", "PF-4"),
+    ],
+)
+def test_the_number_of_a_proforma_comes_last(lines: str, expected: str) -> None:
+    assert extract_invoice(f"Acme Ltd\n{lines}\n", today=TODAY).invoice_number == expected
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Credit No: CN-3", "Memo No: CN-3", "CN No: CN-3", "CN # CN-3", "Number CN-3", "Number     CN-3", "No: CN-3"],
+)
+def test_short_labels_for_the_number_of_a_credit_note(label: str) -> None:
+    invoice = extract_invoice(f"CREDIT NOTE\nAcme Ltd\n{label}\nInvoice No: INV-1\n", today=TODAY)
+    assert invoice.invoice_number == "CN-3"
+
+
+@pytest.mark.parametrize("line", ["No 12 High Street", "Credit Limit: 500"])
+def test_other_lines_are_not_the_number_of_a_credit_note(line: str) -> None:
+    invoice = extract_invoice(f"CREDIT NOTE\nAcme Ltd\n{line}\nInvoice No: INV-1\n", today=TODAY)
+    assert invoice.invoice_number == "INV-1"
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Job Date", "Pickup Date", "Finish Date", "Registration date", "Last visit date", "Policy Date", "Updated date"],
+)
+def test_any_other_word_before_date_names_another_date(label: str) -> None:
+    other = f"Acme Ltd\nInvoice No: 1\n{label}: 5 October 2026\n"
+    assert extract_invoice(other + "Date: 1 December 2026\n", today=TODAY).invoice_date == date(2026, 12, 1)
+    alone = extract_invoice(other, today=TODAY)
+    assert alone.invoice_date is None
+    assert "invoice date not found" in alone.warnings
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Tax Date", "Bill Date", "Document date", "Place and Date", "Transaction Date", "Invoice No. & Date", "No 5 Date",
+     "Harbour Ltd Date", "Oak Gardens Date"],
+)  # fmt: skip
+def test_words_before_the_date_of_the_document(label: str) -> None:
+    text = f"Acme Ltd\nInvoice No: 1\n{label}: 1 December 2026\n"
+    assert extract_invoice(text, today=TODAY).invoice_date == date(2026, 12, 1)
+
+
+def test_many_date_labels_in_a_line_do_not_slow_the_reading_down() -> None:
+    from invoice_extractor.extract import _PLAIN_DATE, MAX_LABELS, _labels
+
+    calls = []
+
+    class Counting(str):
+        """A line that counts how often a part of it is taken."""
+
+        def __getitem__(self, key):  # type: ignore[no-untyped-def]
+            calls.append(key)
+            return super().__getitem__(key)
+
+    assert len(list(_labels(Counting("date " * 199), _PLAIN_DATE, False))) <= MAX_LABELS
+    assert len(calls) <= 5 * MAX_LABELS

@@ -139,3 +139,21 @@ def test_a_number_after_a_day_and_month_is_not_always_a_year(text: str) -> None:
 def test_strip_dates_keeps_a_short_number_after_a_date() -> None:
     assert strip_dates("Total 5 May 20").split() == ["Total", "5", "May", "20"]
     assert strip_dates("Total due 15th of January 2027: 20").split() == ["Total", "due", ":", "20"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Item \u00a35\nItem \u00a36\nTotal \u00a311\nA fee of USD 15 is charged", "GBP"),
+        ("Item \u20ac5\nTotal \u20ac5\nApprox. USD 6.00", "EUR"),
+        ("Item A$5\nTotal A$5\nUSD 3 fee", "AUD"),
+        # The code is the currency of the totals, or used more often, or the symbol can stand for it.
+        ("Item \u00a35\nItem \u00a36\nTotal USD 14", "USD"),
+        ("Price \u20ac5\nUSD 12\nUSD 13", "USD"),
+        ("Item $5\nTotal $5 CAD", "CAD"),
+        ("Los Angeles, CA $50", "USD"),
+        ("Grade A $50", "USD"),
+    ],
+)
+def test_detect_currency_with_a_code_and_symbols(text: str, expected: str) -> None:
+    assert detect_currency(text) == expected

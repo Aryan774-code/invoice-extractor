@@ -117,3 +117,27 @@ def test_taxes_in_csv() -> None:
 def test_lines_about_tax_that_are_not_a_tax_amount(line: str) -> None:
     invoice = extract(f"{line}\nSubtotal 1000.00\nTotal 1000.00 EUR\n")
     assert invoice.tax is None and invoice.taxes == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "GST # 123456789", "GST # 123456789 RT0001", "Tax Identification Number: 12-3456789", "VAT Identification No. 123456789",
+        "Tax Office 12", "Discount of 2% if paid within 10 days.", "Delivery within 14 days.", "Delivery 3-5 working days",
+        "Total amount is payable within 14 days.", "Shipping times may vary by 3 days.", "Delivery may take up to 7",
+    ],
+)  # fmt: skip
+def test_numbers_and_sentences_that_begin_like_totals(line: str) -> None:
+    invoice = extract(f"{ITEMS}Subtotal 1000.00\nVAT 10% 100.00\nTotal 1100.00 EUR\n{line}\n")
+    assert (invoice.tax, invoice.discount, invoice.shipping) == (Decimal("100.00"), None, None)
+    assert (invoice.total, invoice.warnings) == (Decimal("1100.00"), [])
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Shipping 15", "Delivery within 14 days   15.00", "Delivery (3-5 working days) 15.00", "Delivery if collected: 15",
+     "Delivery is $15", "Delivery is 15"],
+)  # fmt: skip
+def test_an_amount_beside_a_duration_or_in_a_sentence_still_counts(line: str) -> None:
+    invoice = extract(f"{ITEMS}Subtotal 1000.00\n{line}\nTotal 1015.00 EUR\n")
+    assert (invoice.shipping, invoice.warnings) == (Decimal(15), [])
