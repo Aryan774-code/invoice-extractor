@@ -247,7 +247,7 @@ def _read_line(line: str, style: NumberStyle, lines: _Lines, warnings: list[str]
     return True
 
 
-def _total_on(line: str, style: NumberStyle) -> tuple[int, Decimal] | None:
+def _total_on(line: str, style: NumberStyle, currency: str | None) -> tuple[int, Decimal] | None:
     """Return the rank and amount of ``line`` if the totals block will read it as a total."""
     flat = _totals.flatten_pipes(line)
     if not _totals.is_totals_line(flat) or _totals._OTHER_TOTAL.match(flat):
@@ -258,13 +258,13 @@ def _total_on(line: str, style: NumberStyle) -> tuple[int, Decimal] | None:
     )  # fmt: skip
     if any(pattern.match(flat) for pattern in other):
         return None
-    amount = _amount_on(flat, style)
+    amount = _amount_on(flat, style, currency)
     rank = next((index for index, pattern in enumerate(_totals._TOTAL_LABELS) if pattern.match(flat)), None)
     return None if amount is None or rank is None else (rank, amount)
 
 
-def _amount_on(flat: str, style: NumberStyle) -> Decimal | None:
-    token = _totals._last_amount(flat, style)
+def _amount_on(flat: str, style: NumberStyle, currency: str | None) -> Decimal | None:
+    token = _totals._last_amount(flat, style, currency)
     return None if token is None else parse_amount(token, style)
 
 
@@ -315,7 +315,7 @@ def read_withholding(lines: list[str], rest: list[str], invoice: Invoice, style:
         return rest
 
     first = is_withholding.index(True)
-    total_before = any(_total_on(line, style) is not None for line in rest[:first])
+    total_before = any(_total_on(line, style, invoice.currency) is not None for line in rest[:first])
     kept = rest[:first]
     totals_after: dict[int, Decimal] = {}
     stated: Decimal | None = None
@@ -323,9 +323,9 @@ def read_withholding(lines: list[str], rest: list[str], invoice: Invoice, style:
         if withholding:
             continue
         flat = _totals.flatten_pipes(line)
-        if total := _total_on(line, style):
+        if total := _total_on(line, style, invoice.currency):
             totals_after.setdefault(*total)
-        if _PAYABLE.match(flat) and (amount := _amount_on(flat, style)) is not None:
+        if _PAYABLE.match(flat) and (amount := _amount_on(flat, style, invoice.currency)) is not None:
             stated = amount if stated is None else stated
             if _totals._SUBTOTAL.match(flat):
                 continue  # "Net amount payable" would be read as the subtotal

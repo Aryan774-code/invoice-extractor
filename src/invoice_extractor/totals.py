@@ -9,9 +9,12 @@ from invoice_extractor.amounts import (
     CURRENCY_CODES,
     GROUP_MARK,
     MONEY_PATTERN,
+    TOTAL_LABELS,
     NumberStyle,
     ambiguity,
     mark_plain_groups,
+    names_other_currency,
+    own_amount,
     parse_amount,
 )
 from invoice_extractor.dates import strip_dates
@@ -80,13 +83,7 @@ _OTHER_TOTAL = re.compile(
     r"|pieces|pcs|packages|boxes|pages|lines|(?:amount\s+)?(?:paid|received)|payments?|savings?|saved)\b",
     re.IGNORECASE,
 )
-_TOTAL_LABELS = (
-    re.compile(r"^\s*(?:grand total|invoice total|total amount)\b", re.IGNORECASE),
-    re.compile(r"^\s*total(?! due)\b", re.IGNORECASE),
-    re.compile(r"^\s*total due\b", re.IGNORECASE),
-    re.compile(r"^\s*(?:amount (?:due|payable|to pay|to be paid)|net payable)\b", re.IGNORECASE),
-    re.compile(r"^\s*balance due\b", re.IGNORECASE),
-)
+_TOTAL_LABELS = tuple(re.compile(rf"^\s*{label}", re.IGNORECASE) for label in TOTAL_LABELS)
 _PLAIN_TOTAL = 1  #: rank of a line that just says "Total"
 
 _PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
@@ -116,8 +113,10 @@ def flatten_pipes(line: str) -> str:
     return line.replace("|", "   ").strip() if "|" in line else line
 
 
-def _last_amount(line: str, style: NumberStyle) -> str | None:
+def _last_amount(line: str, style: NumberStyle, currency: str | None = None) -> str | None:
     """Return the right-most amount on a totals line, ignoring percentages, dates and durations.
+
+    The same amount in another currency than ``currency`` does not count: "CAD 100.00 (approx. USD 73.00)".
 
     A number with cents wins over a later bare one: "115.00 EUR (3 items)". A bare
     one inside a sentence is no amount, unless it stands apart from the words.
@@ -127,11 +126,13 @@ def _last_amount(line: str, style: NumberStyle) -> str | None:
     line = _DETACHED_MINUS.sub("-", line)
     if not style.mark_groups:
         line = mark_plain_groups(line)
+    line = own_amount(line)
     tokens = [
         match.group(0)
         for match in _MONEY.finditer(line)
         if not sentence or not match[0].isdigit() or _AMOUNT_NEXT.search(line[: match.start()])
     ]
+    tokens = [token for token in tokens if not names_other_currency(token, currency)] or tokens
     with_cents = [token for token in tokens if _HAS_CENTS.search(token)]
     if not tokens:
         return None
@@ -198,6 +199,7 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
     added to ``invoice.warnings``.
     """
     totals: dict[int, Decimal] = {}
+    converted: dict[int, Decimal] = {}  # totals in another currency, used if there is no other
     before_tax: Decimal | None = None
     taxes = _TaxLines()
     taxes_closed = False  # a total after the tax lines ends them
@@ -206,7 +208,7 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
         line = flatten_pipes(raw_line)
         if not is_totals_line(line) or _OTHER_TOTAL.match(line):
             continue
-        token = _last_amount(line, style)
+        token = _last_amount(line, style, invoice.currency)
         if token is None:
             continue
         shown = token.replace(GROUP_MARK, " ")
@@ -244,6 +246,9 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
                 name, before_tax = "total before tax", amount
         else:
             rank = next(i for i, pattern in enumerate(_TOTAL_LABELS) if pattern.match(line))
+            if names_other_currency(token, invoice.currency):
+                converted.setdefault(rank, amount)
+                continue
             has_tax = bool(taxes.lines) or taxes.stated_total is not None
             if rank == _PLAIN_TOTAL in totals and has_tax and not taxes_closed:
                 # "Total", tax lines, "Total" again: the first one was before tax.
@@ -257,5 +262,5 @@ def find_totals(lines: list[str], invoice: Invoice, style: NumberStyle) -> None:
     if invoice.subtotal is None:
         invoice.subtotal = before_tax
     taxes.store(invoice)
-    if totals:
-        invoice.total = totals[min(totals)]
+    if found := totals or converted:
+        invoice.total = found[min(found)]

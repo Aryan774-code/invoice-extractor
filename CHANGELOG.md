@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.5.8 - 2027-01-02
+
+Corrections from a review of 0.5.7. Most of these values were wrong without a warning. The
+output of every bundled sample is unchanged.
+
+### Fixed
+
+- **The currency now follows one order of evidence**, written down in
+  `docs/formats.md`: the totals, what the invoice states, the
+  header of the item table, the amounts in the rows, and remarks last. This corrects:
+  - an item such as `CAD drafting` below another row, or `2 CAD drawings`, which made an
+    invoice in US dollars Canadian;
+  - rows in `A$` or `C$` with a bare `$` at the totals, which gave USD;
+  - `Total: $100.00 (CAD)`, which gave USD;
+  - the column header `Amount AUD`, which was not read;
+  - `All amounts in GBP`, which lost to `USD 120.00` inside a description;
+  - `Net payable AED 100.00` and `Amount to be paid`, which were read as the total but not
+    for the currency;
+  - `Account currency: EUR` in the bank details, which overrode the amounts.
+- **The street became the vendor** when the title carries the number: `INVOICE No. 10
+  Brook Farm Shop` above `12 High Street`. A line of an address is no longer used as the
+  vendor, also not `Unit 4, Dock Road` or `Whitby YO21 3PU` below a greeting.
+- **`Payment due by 16 December 2026` gave no due date.** `by`, `on`, `on or before` and
+  `no later than` are now understood after every due label.
+- **`Billing Address` and `Invoice Address` gave no customer.** They are used when no other
+  label names one, and not when the vendor stands there.
+- **The total was taken from the converted amount** in `Total CAD 100.00 (approx. USD
+  73.00)` and `Total £100.00 (€115.00)`. The same holds for tax and the other lines of the
+  totals.
+
+### Changes to existing output
+
+- `currency`, `vendor`, `customer`, `due_date` and the totals change in the cases above.
+- `currency` is now `null`, with the warning "currency not found", in some cases where it was
+  a guess. They are listed in `docs/formats.md`. Examples: only a
+  description, a wire fee or an accepted amount names a currency, or the invoice states
+  one and its rows have another.
+- `vendor` is `null`, with the warning "vendor not found", when the first line of the header
+  is an address.
+- `Delivery is due by ...`, `Reminder due on ...` and `Save 2% if you pay by ...` are no
+  longer the due date.
+
+### Documentation
+
+- The README said that every missing field gives a warning. A missing customer or due date
+  does not, and that stays so.
+
 ## 0.5.7 - 2027-01-02
 
 Two corrections of values that were wrong without a warning. The output of every bundled
